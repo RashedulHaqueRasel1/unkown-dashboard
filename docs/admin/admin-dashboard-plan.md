@@ -14,13 +14,13 @@
 
 ## Progress
 
-শেষ update: ১ ডিসেম্বর ২০২৬। **এখনো কিছু বানানো হয়নি।** এটা প্রথম plan।
+শেষ update: ১ ডিসেম্বর ২০২৬। Step 1 থেকে 3-এর frontend বানানো হয়েছে, mock API দিয়ে browser-এ যাচাই করা; আসল staff API-র সাথে মেলানো বাকি।
 
 | Step | অবস্থা | কী করা যাবে | Backend file |
 | --- | --- | --- | --- |
 | 1. Repo, login আর shell | 🟨 Frontend done (2 Dec 2026); waiting for the staff API to check against | Admin আর company login, 2-step code, role অনুযায়ী menu, audit log-এর ভিত্তি | [01-auth-roles-audit.md](backend-docs/01-auth-roles-audit.md) |
-| 2. Company আর আবেদন | ⬜ বাকি | আবেদন দেখা ও approve, company তৈরি, invite, team | [02-companies.md](backend-docs/02-companies.md) |
-| 3. Product আর campaign | ⬜ বাকি | Product বানানো, অনুমোদন, প্রকাশ, campaign on/off অনুমোদনসহ, kill switch | [03-products-campaigns.md](backend-docs/03-products-campaigns.md) |
+| 2. Company আর আবেদন | 🟨 Frontend done (1 Dec 2026); waiting for the staff API to check against | আবেদন দেখা ও approve, company তৈরি, invite, team | [02-companies.md](backend-docs/02-companies.md) |
+| 3. Product আর campaign | 🟨 Frontend done (1 Dec 2026); waiting for the staff API. Investor app-এ `paused` দেখানো, product Preview বাকি | Product বানানো, অনুমোদন, প্রকাশ, campaign on/off অনুমোদনসহ, kill switch | [03-products-campaigns.md](backend-docs/03-products-campaigns.md) |
 | 4. Sales data, update, প্রশ্নোত্তর | ⬜ বাকি | Sales আর unit value-র data বসানো (form ও CSV), correction, update লেখা, প্রশ্নের উত্তর | [04-sales-content.md](backend-docs/04-sales-content.md) |
 | 5. Investor আর KYC | ⬜ বাকি | Investor খোঁজা, profile, account আটকানো, KYC approve বা reject, investor-এর হয়ে investor app-এর সব কাজ ("Act as investor") | [05-investors-kyc.md](backend-docs/05-investors-kyc.md) |
 | 6. Wallet চালানো | ⬜ বাকি | Deposit দেখা ও মেলানো, withdrawal approve বা reject, coin/network on/off, balance ঠিক করা | [06-wallet-ops.md](backend-docs/06-wallet-ops.md) |
@@ -33,6 +33,10 @@
 ### যা এখনো ঠিক হয়নি
 - Section 14-এ এখন কোনো খোলা প্রশ্ন নেই।
 - Live backend (onrender)-এ admin আর company-র সব API বানানো চলছে। এই plan backend docs-এর contract ধরে নিয়েছে; API তৈরি হলে মিলিয়ে দেখতে হবে।
+- Step 3-এ backend docs-এ যা নেই, frontend যা ধরে নিয়েছে:
+  - Draft-এ company-র প্রস্তাবিত target আর তারিখ ফেরত আসে `proposedCampaign` field-এ (না এলে খালি ধরা হয়)।
+  - Admin একটা product পড়ে `GET /company/products/{id}` আর `Act-As-Company` header দিয়ে; `GET /admin/products/{id}` হলে সহজ হয়।
+  - A34 আর A45 খালি array বা page, দুইভাবেই এলে পড়া যায়।
 
 ---
 
