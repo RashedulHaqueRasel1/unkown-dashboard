@@ -7,3 +7,70 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+# Admin dashboard and company portal
+
+This repo is the admin dashboard (`adminzx.` subdomain) and the company portal
+(`company.` subdomain): one app, two roles. It follows the same stack and
+frontend rules as the investor app (`unkown-client`), so a developer can work
+in both repos the same way.
+
+## Read before writing code
+
+| File | What it decides |
+| --- | --- |
+| [docs/admin/admin-dashboard-plan.md](docs/admin/admin-dashboard-plan.md) | What to build: roles, routes, flows, screens, components and build order |
+| [docs/admin/backend-docs/](docs/admin/backend-docs/README.md) | The admin and company API (A1 to A114): shapes, errors, permissions |
+| [docs/backend-docs/](docs/backend-docs/README.md) | The investor API. The admin docs build on its rules and shared objects |
+| [docs/structure.md](docs/structure.md) | Folder layout and the frontend rules below, plus how to test |
+| [DESIGN.md](DESIGN.md) | Colours, type, components and do's and don'ts |
+| [docs/investor-app-plan.md](docs/investor-app-plan.md) | What the investor sees, for previews and "Act as investor" |
+
+## Frontend rules (same as the investor app)
+
+`docs/structure.md` is the source of truth. In short:
+
+- **API calls live in hooks.** Components never import from `@/actions`; they
+  call a hook in `src/hooks/<feature>`, built on `useServerAction`, which calls
+  the server action. ESLint enforces this in `src/components`.
+- **State lives in hooks.** Components and pages never call `useState`,
+  `useReducer`, `useEffect`, `useLayoutEffect`, `useSyncExternalStore`,
+  `useTransition`, `useOptimistic` or `useActionState`. ESLint enforces this in
+  `src/components` and `src/app`.
+- **One name per feature** across `actions/`, `components/`, `hooks/`, `lib/`
+  and `types/`. Types go in `types/<feature>`, never in hooks or data files.
+- **Check every API response** with its decoder (`checked` from
+  `@/lib/api/contract`); a mismatch shows the error state, never a crash.
+- **No sample data** on signed-in screens. Without an API they show the
+  "not connected" error state.
+- `@/` imports outside the current folder; relative imports only inside it.
+  Inside `components/ui`, import by relative path, never through the barrel.
+- Join class names with `cn` from `@/lib/utils/cn`.
+- **Tests**: Jest, functional only (actions, hooks, `lib/`), in `__tests__/`
+  next to the code, 90% coverage floors that only go up.
+
+## Where the dashboard differs from the investor app
+
+- Routes: `(auth)/login`, `(auth)/invite/[token]` and everything signed-in under
+  `(console)/` with `ConsoleShell` (plan, section 4). `src/proxy.ts` sends
+  visitors with no session to `/login`; a route the role can't use is a **404**,
+  not a 403.
+- Design: same tokens and fonts as `DESIGN.md`, with the quieter signed-in
+  layout from "The signed-in app" and a denser layout for tables (plan,
+  section 7). No lime bands, no `.display` sizes.
+- Every screen ships with loading, empty, error and "no access" states, checked
+  at four widths and with both the admin and company role (plan, section 12).
+- Money actions ask for the 2-step code first (`useStepUp`), and every change
+  is written to the audit log.
+- `universalApi` takes `stepUpToken` (sent as `Step-Up-Token`, rule S5) and
+  `actAsCompany` (sent as `Act-As-Company`, rule S8). Staff session cookies are
+  `vestora_staff_access` and `vestora_staff_refresh`, separate from the
+  investor app's (rule S2).
+
+## Already in place
+
+`universalApi`, `checked` and the decoders, `errors`, `cn`, `newUuid`,
+`useServerAction`, `useIdempotencyKey`, the test helpers in `src/test`, Jest
+with the 90% floors, and the `DESIGN.md` tokens and fonts in `globals.css` and
+`layout.tsx`. Run `pnpm lint`, `pnpm typecheck` and `pnpm test:ci` before
+calling a change done.

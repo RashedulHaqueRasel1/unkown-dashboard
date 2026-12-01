@@ -1,26 +1,126 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------------------
+ * Vestora design tokens, the same as the investor app (DESIGN.md).
+ * Two colours only: deep pine green for trust and money, electric lime for
+ * live and current states. White canvas, cool neutral greys. No pure black.
+ * The console uses the quieter signed-in layout: no lime bands, no .display.
+ * ------------------------------------------------------------------------ */
+@theme {
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+
+  --color-sand-50: #f5f7f6;
+  --color-sand-100: #edf0ee;
+  --color-sand-200: #dfe3e1;
+  --color-sand-300: #c7cdca;
+
+  /* Pine: the brand colour. 900/950 are the "dark", deep green, never black. */
+  --color-pine-50: #ecf3ef;
+  --color-pine-100: #d6e6dd;
+  --color-pine-200: #aecbbb;
+  --color-pine-300: #7fa794;
+  --color-pine-500: #2d7258;
+  --color-pine-600: #1f5c46;
+  --color-pine-700: #174b39;
+  --color-pine-800: #113d2e;
+  --color-pine-900: #0f3326;
+  --color-pine-950: #0a271d;
+
+  /* Text greys, all AA on white and sand-100: 900 is 16:1, 700 is 11.8:1, 500 is 8:1, 400 is 6:1. */
+  --color-ink-900: #11241c;
+  --color-ink-700: #2b3b34;
+  --color-ink-500: #46544e;
+  --color-ink-400: #59665f;
+
+  /* Lime: live and current states. Use 700 for text on light. */
+  --color-lime-100: #f1fad8;
+  --color-lime-200: #e3f6b3;
+  --color-lime-300: #d6f38d;
+  --color-lime-400: #c8f169;
+  --color-lime-500: #a6d63f;
+  /* Text-safe lime on canvas: 5.5:1. */
+  --color-lime-700: #4b6b0f;
+
+  /* Success reuses pine so the page stays two-colour. */
+  --color-success-50: #ecf3ef;
+  --color-success-500: #2d7258;
+  --color-success-700: #174b39;
+  --color-caution-50: #f8ecd6;
+  --color-caution-700: #8c5200;
+  --color-danger-50: #f8e5e1;
+  --color-danger-700: #a52a1c;
+
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.25rem;
+
+  --shadow-card: 0 1px 0 rgb(17 36 28 / 0.03);
+  --shadow-lift: 0 1px 2px rgb(17 36 28 / 0.05), 0 16px 40px -20px rgb(17 36 28 / 0.25);
+
+  --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-noto-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-700);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-ink-900);
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: var(--color-lime-400);
+    color: var(--color-pine-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-lime-500);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Numbers in tables and figures, so columns line up and live values don't jitter. */
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Small monospace label for metadata, as in the investor app. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
