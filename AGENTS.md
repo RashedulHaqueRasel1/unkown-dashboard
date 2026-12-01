@@ -74,3 +74,23 @@ in both repos the same way.
 with the 90% floors, and the `DESIGN.md` tokens and fonts in `globals.css` and
 `layout.tsx`. Run `pnpm lint`, `pnpm typecheck` and `pnpm test:ci` before
 calling a change done.
+
+Step 1 (sign-in and the console shell):
+
+- **Portal from the address**: `lib/auth/portal.ts`. `adminzx.*` is admin,
+  `company.*` is the company portal, anything else uses `DEFAULT_PORTAL`
+  (admin when unset). Locally, open `adminzx.localhost:<port>` and
+  `company.localhost:<port>`; each keeps its own cookies.
+- **Sign-in**: `/login` (A1, A2), `/invite/[token]` (A7, A8, then A2 with the
+  QR code), sign-out (A4). Sessions live in HttpOnly, SameSite=Strict cookies;
+  `src/proxy.ts` refreshes them (A3) and sends visitors without one to `/login`.
+- **Every console screen** sits under `src/app/(console)` and wraps its content
+  in `<SignedIn>` (`components/shell/SignedIn`). Pass `portal="admin"` or a
+  `permission` for screens only some people may open: anyone else gets a 404.
+- **Menus**: `lib/navigation/console.ts`, filtered by `lib/permissions`. Items
+  for screens not built yet lead to the 404 page until their step lands.
+- **Step-up**: `confirmStepUp` (A6) keeps the token in a cookie; actions pass
+  `stepUpToken: await readStepUpToken()` to `universalApi`, and `useStepUp`
+  tells the screen when to ask for the code.
+- **Audit log**: `types/audit` and `lib/api/schemas/audit` decode `Actor` and
+  `AuditEntry`; the screen comes in step 8.

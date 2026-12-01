@@ -10,6 +10,8 @@ export type ApiError = {
   status?: number;
   retryAfterSeconds?: number;
   attemptsLeft?: number;
+  /** On an authenticator code: the challenge is over, so the person must sign in again. */
+  restart?: boolean;
 };
 
 export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };

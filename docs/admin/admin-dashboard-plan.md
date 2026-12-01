@@ -18,7 +18,7 @@
 
 | Step | অবস্থা | কী করা যাবে | Backend file |
 | --- | --- | --- | --- |
-| 1. Repo, login আর shell | ⬜ বাকি | Admin আর company login, 2-step code, role অনুযায়ী menu, audit log-এর ভিত্তি | [01-auth-roles-audit.md](backend-docs/01-auth-roles-audit.md) |
+| 1. Repo, login আর shell | 🟨 Frontend done (2 Dec 2026); waiting for the staff API to check against | Admin আর company login, 2-step code, role অনুযায়ী menu, audit log-এর ভিত্তি | [01-auth-roles-audit.md](backend-docs/01-auth-roles-audit.md) |
 | 2. Company আর আবেদন | ⬜ বাকি | আবেদন দেখা ও approve, company তৈরি, invite, team | [02-companies.md](backend-docs/02-companies.md) |
 | 3. Product আর campaign | ⬜ বাকি | Product বানানো, অনুমোদন, প্রকাশ, campaign on/off অনুমোদনসহ, kill switch | [03-products-campaigns.md](backend-docs/03-products-campaigns.md) |
 | 4. Sales data, update, প্রশ্নোত্তর | ⬜ বাকি | Sales আর unit value-র data বসানো (form ও CSV), correction, update লেখা, প্রশ্নের উত্তর | [04-sales-content.md](backend-docs/04-sales-content.md) |
