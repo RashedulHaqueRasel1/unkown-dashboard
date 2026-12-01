@@ -1,5 +1,5 @@
-import { ACCESS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE } from "@/lib/api/config";
-import { clearSession, readRefreshToken, readSession, readStepUpToken, saveSession, saveStepUpToken } from "@/lib/api/cookies";
+import { ACCESS_COOKIE, ACT_AS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE } from "@/lib/api/config";
+import { clearActingAs, clearSession, readActingAs, readRefreshToken, readSession, readStepUpToken, saveActingAs, saveSession, saveStepUpToken } from "@/lib/api/cookies";
 import { makeSession } from "@/test/factories";
 import { createCookieStore } from "@/test/next-mocks";
 
@@ -29,5 +29,13 @@ describe("session cookies", () => {
     await clearSession();
     expect(await readStepUpToken()).toBeUndefined();
     now.mockRestore();
+  });
+
+  it("keeps the acting-as company for 30 idle minutes, and clears it", async () => {
+    await saveActingAs({ id: "co_1", name: "Dhaka Tea Co" });
+    expect(store.__setCalls[0]).toMatchObject({ name: ACT_AS_COOKIE, options: { maxAge: 1800, httpOnly: true } });
+    expect(await readActingAs()).toEqual({ id: "co_1", name: "Dhaka Tea Co" });
+    await clearActingAs();
+    expect(await readActingAs()).toBeNull();
   });
 });

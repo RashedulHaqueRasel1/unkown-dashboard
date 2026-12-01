@@ -46,6 +46,34 @@ export function TextInput({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn(inputClass, className)} {...props} />;
 }
 
+export function TextArea({ className, rows = 4, ...props }: ComponentProps<"textarea">) {
+  return <textarea rows={rows} className={cn(inputClass, "h-auto min-h-24 py-3 leading-relaxed", className)} {...props} />;
+}
+
+export function Select({ className, children, ...props }: ComponentProps<"select">) {
+  return (
+    <select className={cn(inputClass, "appearance-none bg-[length:16px] bg-[right_1rem_center] bg-no-repeat pr-10", selectArrow, className)} {...props}>
+      {children}
+    </select>
+  );
+}
+
+const selectArrow =
+  "bg-[url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2359665f' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E\")]";
+
+/** A checkbox with its label to the right, at least 44px tall to tap. */
+export function Checkbox({ label, hint, className, ...props }: ComponentProps<"input"> & { label: ReactNode; hint?: ReactNode }) {
+  return (
+    <label className={cn("flex min-h-11 cursor-pointer items-start gap-3 py-2 text-sm text-ink-700", className)}>
+      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-pine-900" {...props} />
+      <span>
+        <span className="text-ink-900">{label}</span>
+        {hint && <span className="mt-0.5 block text-xs text-ink-500">{hint}</span>}
+      </span>
+    </label>
+  );
+}
+
 export function SubmitButton({ busy, busyLabel, children }: { busy: boolean; busyLabel: string; children: ReactNode }) {
   return (
     <button

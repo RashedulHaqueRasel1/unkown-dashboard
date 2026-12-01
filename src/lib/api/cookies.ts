@@ -1,7 +1,9 @@
 import { cookies } from "next/headers";
-import { ACCESS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE } from "@/lib/api/config";
+import { ACT_AS_IDLE_SECONDS, parseActingAs, serializeActingAs } from "@/lib/api/acting";
+import { ACCESS_COOKIE, ACT_AS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE } from "@/lib/api/config";
 import { SESSION_COOKIES, cookieOptions, secondsUntil, sessionCookies } from "@/lib/api/tokens";
 import type { StaffSession } from "@/types/auth";
+import type { ActingAs } from "@/types/companies";
 
 /**
  * The console talks to the API from the server (server actions and server
@@ -42,4 +44,18 @@ export async function saveStepUpToken(token: string, expiresAt: string) {
 /** The step-up token for an action that needs one (rule S5), or undefined when there is none. */
 export async function readStepUpToken(): Promise<string | undefined> {
   return (await cookies()).get(STEP_UP_COOKIE)?.value;
+}
+
+/** Starts acting as a company (flow F10). */
+export async function saveActingAs(acting: ActingAs) {
+  (await cookies()).set(ACT_AS_COOKIE, serializeActingAs(acting), cookieOptions(ACT_AS_IDLE_SECONDS));
+}
+
+/** The company the admin is acting as, or null. Only meaningful for admins: see getActingAs. */
+export async function readActingAs(): Promise<ActingAs | null> {
+  return parseActingAs((await cookies()).get(ACT_AS_COOKIE)?.value);
+}
+
+export async function clearActingAs() {
+  (await cookies()).delete(ACT_AS_COOKIE);
 }

@@ -1,5 +1,5 @@
 import { universalApi } from "@/actions/universal-api";
-import { ACCESS_COOKIE } from "@/lib/api/config";
+import { ACCESS_COOKIE, ACT_AS_COOKIE } from "@/lib/api/config";
 import { createCookieStore } from "@/test/next-mocks";
 
 const store = createCookieStore();
@@ -94,6 +94,24 @@ describe("universalApi: request", () => {
       actAsCompany: "co_1",
     });
     expect(sent().headers).toMatchObject({ "Step-Up-Token": "stp_1", "Act-As-Company": "co_1" });
+  });
+
+  it("sends the acting-as company on /company/* calls only, unless one is given", async () => {
+    store.reset({ [ACCESS_COOKIE]: "tok", [ACT_AS_COOKIE]: JSON.stringify({ id: "co_1", name: "Dhaka Tea Co" }) });
+    fetchMock.mockImplementation(async () => json({}));
+    await universalApi({ endpoint: "/company/profile" });
+    expect(fetchMock.mock.calls[0][1].headers).toMatchObject({ "Act-As-Company": "co_1" });
+    await universalApi({ endpoint: "/admin/companies" });
+    expect(fetchMock.mock.calls[1][1].headers).not.toHaveProperty("Act-As-Company");
+    await universalApi({ endpoint: "/company/team", actAsCompany: "co_2" });
+    expect(fetchMock.mock.calls[2][1].headers).toMatchObject({ "Act-As-Company": "co_2" });
+  });
+
+  it("ignores an acting-as cookie it can't read", async () => {
+    store.reset({ [ACT_AS_COOKIE]: "garbage" });
+    fetchMock.mockResolvedValue(json({}));
+    await universalApi({ endpoint: "/company/profile" });
+    expect(sent().headers).not.toHaveProperty("Act-As-Company");
   });
 
   it("sends neither staff header when they are not given", async () => {
@@ -214,6 +232,14 @@ describe("universalApi: failure", () => {
     const res = await universalApi({ endpoint: "/x" });
     if (res.ok) throw new Error("expected a failure");
     expect(res.error.message).toMatch(/something went wrong/i);
+  });
+
+  it("keeps a 5xx code but shows people our own message", async () => {
+    fetchMock.mockResolvedValue(json({ error: { code: "INTERNAL", message: "NullPointerException at Ledger.post" } }, { status: 500 }));
+    const res = await universalApi({ endpoint: "/x" });
+    if (res.ok) throw new Error("expected a failure");
+    expect(res.error.code).toBe("internal");
+    expect(res.error.message).toMatch(/something went wrong on our side/i);
   });
 
   it("flags a 401 as unauthorized", async () => {

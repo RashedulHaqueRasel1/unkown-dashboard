@@ -1,4 +1,4 @@
-import { isNavActive, navFor, roleLabel, titleFor } from "@/lib/navigation/console";
+import { isAdminOnlyPath, isNavActive, navFor, roleLabel, titleFor } from "@/lib/navigation/console";
 import { makeAdmin, makeCompanyUser } from "@/test/factories";
 
 const labels = (groups: ReturnType<typeof navFor>) => groups.flatMap((g) => g.items.map((i) => i.label));
@@ -29,6 +29,11 @@ describe("navFor", () => {
   it("hides what a company member can't do", () => {
     const member = makeCompanyUser({ companyRole: "member", permissions: ["product.create", "product.edit_draft", "sales.write", "content.write"] });
     expect(labels(navFor(member))).toEqual(["Dashboard", "Products", "Sales data", "Updates", "Questions"]);
+  });
+
+  it("gives an admin acting as a company the company's whole menu", () => {
+    expect(labels(navFor(makeAdmin(), { id: "co_1", name: "Dhaka Tea Co" }))).toEqual(labels(navFor(makeCompanyUser())));
+    expect(roleLabel(makeAdmin(), { id: "co_1", name: "Dhaka Tea Co" })).toBe("Admin · acting as Dhaka Tea Co");
   });
 
   it("drops groups left empty for an admin with few permissions", () => {
@@ -63,5 +68,23 @@ describe("roleLabel", () => {
     expect(roleLabel(makeCompanyUser())).toBe("Owner · Dhaka Tea Co");
     expect(roleLabel(makeCompanyUser({ companyRole: "member" }))).toBe("Member · Dhaka Tea Co");
     expect(roleLabel(makeCompanyUser({ company: null }))).toBe("Owner");
+  });
+});
+
+describe("isAdminOnlyPath", () => {
+  it("is true under admin-only sections, at any depth", () => {
+    for (const path of ["/applications", "/applications/app_1", "/companies", "/companies/new", "/investors", "/audit-log"]) {
+      expect(isAdminOnlyPath(path)).toBe(true);
+    }
+  });
+
+  it("is false for the dashboard, shared sections and company sections", () => {
+    for (const path of ["/", "/products", "/products/prd_1", "/sales-data", "/team", "/profile", "/login", "/invite/abc"]) {
+      expect(isAdminOnlyPath(path)).toBe(false);
+    }
+  });
+
+  it("matches whole sections only", () => {
+    expect(isAdminOnlyPath("/companies-x")).toBe(false);
   });
 });

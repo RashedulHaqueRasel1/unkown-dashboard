@@ -8,6 +8,8 @@ import { Icon } from "@/components/ui";
 export default function NotFound() {
   return (
     <main id="main" className="flex min-h-dvh flex-col items-center justify-center px-6 py-16 text-center">
+      {/* A screen that turns someone away streams this in after its own title; this one replaces it, so the tab doesn't name the page. */}
+      <title>Page not found · Vestora console</title>
       <span className="flex size-12 items-center justify-center rounded-xl border border-sand-200 text-ink-900">
         <Icon name="search" className="size-6" />
       </span>

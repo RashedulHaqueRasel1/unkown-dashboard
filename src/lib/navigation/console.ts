@@ -1,6 +1,7 @@
 import type { IconName } from "@/components/ui";
 import { can, isCompanyOwner, type Permission } from "@/lib/permissions";
 import type { StaffUser } from "@/types/auth";
+import type { ActingAs } from "@/types/companies";
 
 /**
  * The console menus (plan, section 4). A person only sees items they can
@@ -90,12 +91,17 @@ export const companyNav: NavGroup[] = [
   },
 ];
 
+// An admin acting as a company counts as its owner for owner-only items.
 const visible = (user: StaffUser) => (item: NavItem) =>
-  (!item.permission || can(user, item.permission)) && (!item.ownerOnly || isCompanyOwner(user));
+  (!item.permission || can(user, item.permission)) && (!item.ownerOnly || isCompanyOwner(user) || user.kind === "admin");
 
-/** This person's menu: the admin or company groups, without the items they can't use, and without empty groups. */
-export function navFor(user: StaffUser): NavGroup[] {
-  const groups = user.kind === "admin" ? adminNav : companyNav;
+/**
+ * This person's menu: the admin or company groups, without the items they
+ * can't use, and without empty groups. An admin acting as a company gets the
+ * company's menu (flow F10).
+ */
+export function navFor(user: StaffUser, actingAs: ActingAs | null = null): NavGroup[] {
+  const groups = user.kind === "admin" && !actingAs ? adminNav : companyNav;
   return groups.map((g) => ({ ...g, items: g.items.filter(visible(user)) })).filter((g) => g.items.length > 0);
 }
 
@@ -106,6 +112,21 @@ export function isNavActive(pathname: string | null, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+const sectionsOf = (groups: NavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.href)).filter((href) => href !== CONSOLE_HOME);
+const companySections = new Set(sectionsOf(companyNav));
+/** Admin sections a company user never sees, not even an admin acting as a company. */
+const ADMIN_ONLY_SECTIONS = sectionsOf(adminNav).filter((href) => !companySections.has(href));
+
+/**
+ * Whether `pathname` is under an admin-only section (Applications, Companies,
+ * Investors…). The company portal answers these with a real 404 from
+ * proxy.ts, before the page streams, so the status and title don't give away
+ * that the page exists (plan, section 4).
+ */
+export function isAdminOnlyPath(pathname: string): boolean {
+  return ADMIN_ONLY_SECTIONS.some((href) => isNavActive(pathname, href));
+}
+
 /** The title for the top bar: the menu item the path is under. */
 export function titleFor(pathname: string | null, groups: NavGroup[]): string {
   for (const group of groups) for (const item of group.items) if (isNavActive(pathname, item.href)) return item.label;
@@ -113,8 +134,8 @@ export function titleFor(pathname: string | null, groups: NavGroup[]): string {
 }
 
 /** Who this is, under their name: "Admin", "Owner · Dhaka Tea Co". */
-export function roleLabel(user: StaffUser): string {
-  if (user.kind === "admin") return "Admin";
+export function roleLabel(user: StaffUser, actingAs: ActingAs | null = null): string {
+  if (user.kind === "admin") return actingAs ? `Admin · acting as ${actingAs.name}` : "Admin";
   const role = user.companyRole === "owner" ? "Owner" : "Member";
   return user.company ? `${role} · ${user.company.name}` : role;
 }

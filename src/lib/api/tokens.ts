@@ -1,4 +1,4 @@
-import { ACCESS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE, apiBaseUrl } from "@/lib/api/config";
+import { ACCESS_COOKIE, ACT_AS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE, apiBaseUrl } from "@/lib/api/config";
 import { formatFailure } from "@/lib/api/decode";
 import { staffSession } from "@/lib/api/schemas/auth";
 import type { StaffSession } from "@/types/auth";
@@ -50,7 +50,7 @@ export function sessionCookies(session: Pick<StaffSession, "accessToken" | "refr
 }
 
 /** Every cookie that makes up a session, for signing out. */
-export const SESSION_COOKIES = [ACCESS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE] as const;
+export const SESSION_COOKIES = [ACCESS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE, ACT_AS_COOKIE] as const;
 
 export type RefreshResult =
   | { ok: true; session: StaffSession }

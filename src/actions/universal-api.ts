@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
-import { ACCESS_COOKIE, apiBaseUrl } from "@/lib/api/config";
+import { parseActingAs } from "@/lib/api/acting";
+import { ACCESS_COOKIE, ACT_AS_COOKIE, apiBaseUrl } from "@/lib/api/config";
 import { clientIp } from "@/lib/api/client-ip";
 import { errors } from "@/lib/api/errors";
 import type { ApiError } from "@/types/shared";
@@ -48,8 +49,8 @@ export interface ApiOptions {
    */
   stepUpToken?: string;
   /**
-   * The company an admin is acting as, sent as `Act-As-Company` on
-   * `/company/*` calls (rule S8).
+   * The company an admin is acting as, sent as `Act-As-Company` (rule S8).
+   * Without it, `/company/*` calls use the acting-as cookie when there is one.
    */
   actAsCompany?: string;
 }
@@ -102,8 +103,14 @@ export async function universalApi<T = unknown>({
   if (actAsCompany) headers["Act-As-Company"] = actAsCompany;
 
   if (requireAuth) {
-    const token = (await cookies()).get(ACCESS_COOKIE)?.value;
+    const jar = await cookies();
+    const token = jar.get(ACCESS_COOKIE)?.value;
     if (token) headers.Authorization = `Bearer ${token}`;
+    // An admin acting as a company sends every /company/* call as that company (rule S8).
+    if (!actAsCompany && endpoint.startsWith("/company/")) {
+      const acting = parseActingAs(jar.get(ACT_AS_COOKIE)?.value);
+      if (acting) headers["Act-As-Company"] = acting.id;
+    }
   }
 
   if (forwardClientIp) {
@@ -150,7 +157,8 @@ export async function universalApi<T = unknown>({
     typeof body?.code === "string"
       ? {
           code: body.code.toLowerCase(),
-          message: body.message ?? errors.unexpected(res.status).message,
+          // A 5xx message is written for engineers ("Unhandled exception in …"); people see ours.
+          message: res.status >= 500 ? errors.unexpected(res.status).message : (body.message ?? errors.unexpected(res.status).message),
           fields: fieldMessages(body.details ?? body.fields),
           attemptsLeft: body.attemptsLeft,
           retryAfterSeconds:

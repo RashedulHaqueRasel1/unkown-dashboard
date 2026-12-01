@@ -1,5 +1,6 @@
 import type { AuditEntry } from "@/types/audit";
 import type { AuthenticatorSetup, Invite, LoginChallenge, StaffSession, StaffUser } from "@/types/auth";
+import type { Application, ApplicationDetail, CompanyAdmin, CompanyProfile, StoredFile, TeamMember } from "@/types/companies";
 import type { ApiError } from "@/types/shared";
 
 /**
@@ -96,6 +97,91 @@ export function makeAuditEntry(overrides: Partial<AuditEntry> = {}): AuditEntry 
     ip: "203.0.113.7",
     device: "Chrome on Windows",
     requestId: "req_4f1",
+    ...overrides,
+  };
+}
+
+export function makeApplication(overrides: Partial<Application> = {}): Application {
+  return {
+    id: "app_12",
+    reference: "APP-1042",
+    status: "received",
+    company: {
+      name: "SunHarvest Ltd",
+      country: "BD",
+      registrationNumber: "C-118220",
+      website: "https://sunharvest.example",
+      sector: "energy",
+      annualRevenueBand: "1m_5m",
+      raiseBand: "250k_1m",
+    },
+    contact: { fullName: "Nadia Karim", jobTitle: "CEO", email: "nadia@sunharvest.example", phone: "+8801712345678" },
+    receivedAt: "2026-11-28T10:00:00Z",
+    decidedAt: null,
+    decidedBy: null,
+    infoRequest: null,
+    rejectionReason: null,
+    companyId: null,
+    duplicateOfId: null,
+    ...overrides,
+  };
+}
+
+export function makeApplicationDetail(overrides: Partial<ApplicationDetail> = {}): ApplicationDetail {
+  return { ...makeApplication(), duplicates: [], ...overrides };
+}
+
+export function makeProfile(overrides: Partial<CompanyProfile> = {}): CompanyProfile {
+  return {
+    id: "co_1",
+    slug: "dhaka-tea-co",
+    verified: true,
+    name: "Dhaka Tea Co",
+    logoFileId: "fil_3",
+    logoUrl: "https://cdn.example/c/dhaka.png",
+    category: "food_and_drink",
+    countries: ["BD", "GB"],
+    foundedYear: 2018,
+    employees: 85,
+    about: "We grow, pack and sell black tea.",
+    salesChannels: ["Retail shops", "Online"],
+    valuationCents: 420000000,
+    documents: [{ fileId: "fil_9", title: "Company registration" }],
+    registrationNumber: "C-118220",
+    website: "https://dhakatea.example",
+    productCount: 3,
+    raisedCents: 6000000,
+    createdAt: "2026-11-01T09:00:00Z",
+    ...overrides,
+  };
+}
+
+export function makeCompanyAdmin(overrides: Partial<CompanyAdmin> = {}): CompanyAdmin {
+  return { ...makeProfile(), status: "active", applicationId: "app_3", suspendedAt: null, suspensionReason: null, ...overrides };
+}
+
+export function makeTeamMember(overrides: Partial<TeamMember> = {}): TeamMember {
+  return {
+    userId: "stf_7",
+    name: "Rahim Uddin",
+    email: "rahim@dhakatea.example",
+    role: "owner",
+    status: "active",
+    lastSignInAt: "2026-12-01T08:00:00Z",
+    invitedAt: "2026-11-02T09:00:00Z",
+    ...overrides,
+  };
+}
+
+export function makeStoredFile(overrides: Partial<StoredFile> = {}): StoredFile {
+  return {
+    id: "fil_9",
+    purpose: "document",
+    name: "registration.pdf",
+    sizeBytes: 120334,
+    contentType: "application/pdf",
+    url: "https://cdn.example/f/registration.pdf",
+    createdAt: "2026-12-01T09:00:00Z",
     ...overrides,
   };
 }

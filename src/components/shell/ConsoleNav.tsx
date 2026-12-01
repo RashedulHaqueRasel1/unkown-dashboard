@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useMobileMenu } from "@/hooks/shell/useMobileMenu";
 import { useSignOut } from "@/hooks/auth/useSignOut";
+import { useStopActing } from "@/hooks/shell/useActing";
 import { CONSOLE_HOME, isNavActive, titleFor, type NavGroup } from "@/lib/navigation/console";
 import { cn } from "@/lib/utils/cn";
 import { Icon, Monogram } from "@/components/ui";
@@ -133,5 +134,30 @@ export function SignOutButton() {
       <span className="hidden sm:inline">{pending ? "Signing out…" : "Sign out"}</span>
       <span className="sr-only sm:hidden">Sign out</span>
     </button>
+  );
+}
+
+/**
+ * While an admin acts as a company (flow F10): a coloured bar on every
+ * screen, "Acting as Dhaka Tea Co · Stop". Everything done now is recorded as
+ * the admin, on behalf of the company.
+ */
+export function ActingAsBar({ name }: { name: string }) {
+  const { stop, pending } = useStopActing();
+  return (
+    <div role="status" className="flex min-h-11 items-center gap-3 bg-pine-900 px-4 text-sm text-white sm:px-6 lg:px-8">
+      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-lime-400" />
+      <p className="min-w-0 flex-1 truncate">
+        Acting as <strong className="font-semibold">{name}</strong>
+      </p>
+      <button
+        type="button"
+        onClick={() => void stop()}
+        disabled={pending}
+        className="inline-flex h-9 items-center rounded-full bg-lime-400 px-4 text-[13px] font-semibold text-pine-950 hover:bg-lime-300 disabled:cursor-wait disabled:opacity-80"
+      >
+        {pending ? "Stopping…" : "Stop"}
+      </button>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 /**
@@ -25,6 +25,21 @@ export function useDialog(open: boolean) {
     if (!open && dialog.open) dialog.close();
   }, [open]);
   return ref;
+}
+
+const noop = () => () => {};
+
+/**
+ * False on the server and during hydration, true after. For values only the
+ * browser knows, such as the admin's time zone, so the first paint matches the
+ * server's HTML.
+ */
+export function useHydrated() {
+  return useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  );
 }
 
 /** Asks the server for the screen again, without a full page reload. */

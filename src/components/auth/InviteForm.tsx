@@ -1,6 +1,7 @@
 "use client";
 
 import { useInviteForm } from "@/hooks/auth/useInviteForm";
+import { groupsOfFour } from "@/lib/utils/format";
 import { PASSWORD_MIN_LENGTH } from "@/lib/utils/validation";
 import { Field, FormError, Icon, QrCode, SubmitButton, TextInput, errorProps } from "@/components/ui";
 import type { Invite } from "@/types/auth";
@@ -34,7 +35,13 @@ export function InviteForm({ token, invite }: { token: string; invite: Invite })
             <QrCode text={form.setup.otpauthUrl} label="QR code for your authenticator app" className="shrink-0" />
             <div className="min-w-0 text-sm">
               <p className="label-mono text-ink-400">Setup key</p>
-              <p className="mt-1 font-mono text-[15px] break-all text-ink-900 tabular">{form.setup.totpSecret}</p>
+              <p className="mt-1 font-mono text-[15px] text-ink-900 tabular" aria-label={form.setup.totpSecret}>
+                {groupsOfFour(form.setup.totpSecret).map((group, i) => (
+                  <span key={i} className="mr-[0.5ch] inline-block whitespace-nowrap last:mr-0">
+                    {group}
+                  </span>
+                ))}
+              </p>
               <p className="mt-3 text-ink-500">Every sign-in, and every money action, asks for a code from this app.</p>
             </div>
           </div>

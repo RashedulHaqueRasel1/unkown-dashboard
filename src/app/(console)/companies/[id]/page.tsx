@@ -1,0 +1,106 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CompanyAdminActions } from "@/components/companies/CompanyAdminActions";
+import { TeamTable } from "@/components/companies/TeamTable";
+import { ConsolePage } from "@/components/shell/ConsoleShell";
+import { PageHeader } from "@/components/shell/PageHeader";
+import { SignedIn } from "@/components/shell/SignedIn";
+import { ErrorState, Facts, LocalTime, Notice, Panel, StatusBadge } from "@/components/ui";
+import { getCompany, getTeam } from "@/lib/api/company-data";
+import { companyStatus } from "@/lib/companies/labels";
+import { countryName, formatCents, formatDate, formatNumber, humanize } from "@/lib/utils/format";
+
+export const metadata: Metadata = { title: "Company" };
+
+/** One company for the admin: its details, team, and "Act as this company" (flows F3, F4, F10). */
+export default function CompanyPage({ params }: PageProps<"/companies/[id]">) {
+  return <SignedIn area="admin" permission="company.manage">{() => <Company params={params} />}</SignedIn>;
+}
+
+async function Company({ params }: { params: PageProps<"/companies/[id]">["params"] }) {
+  const { id } = await params;
+  const [res, team] = await Promise.all([getCompany(id), getTeam(id)]);
+  if (!res.ok && res.status === 404) notFound();
+
+  if (!res.ok) {
+    return (
+      <ConsolePage>
+        <PageHeader title="Company" back={{ href: "/companies", label: "Companies" }} />
+        <ErrorState title="This company didn't load" message={res.error.message} />
+      </ConsolePage>
+    );
+  }
+
+  const c = res.data;
+  const status = companyStatus(c.status);
+
+  return (
+    <ConsolePage>
+      <PageHeader
+        title={c.name}
+        back={{ href: "/companies", label: "Companies" }}
+        meta={
+          <>
+            <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+            {c.verified && <StatusBadge tone="success">Verified</StatusBadge>}
+            <span>Joined {formatDate(c.createdAt)}</span>
+            {c.applicationId && (
+              <Link href={`/applications/${encodeURIComponent(c.applicationId)}`} className="underline underline-offset-4 hover:text-ink-900">
+                From its application
+              </Link>
+            )}
+          </>
+        }
+      />
+
+      <div className="mt-6 flex flex-col gap-6">
+        {c.status === "suspended" && (
+          <Notice tone="caution">
+            Suspended{c.suspendedAt && (
+              <>
+                {" on "}
+                <LocalTime iso={c.suspendedAt} />
+              </>
+            )}
+            {c.suspensionReason ? `: “${c.suspensionReason}”` : "."} Its team can look but not change anything.
+          </Notice>
+        )}
+
+        <CompanyAdminActions company={c} />
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Panel title="Details">
+            <Facts
+              items={[
+                { label: "Registration number", value: <span className="tabular">{c.registrationNumber ?? "—"}</span> },
+                { label: "Address name", value: c.slug },
+                { label: "Website", value: c.website ?? "None given" },
+                { label: "Category", value: humanize(c.category) },
+                { label: "Countries", value: c.countries.length ? c.countries.map(countryName).join(", ") : "—" },
+                { label: "Founded", value: c.foundedYear ?? "—" },
+                { label: "Employees", value: c.employees === null ? "—" : formatNumber(c.employees) },
+                { label: "Valuation", value: c.valuationCents === null ? "—" : formatCents(c.valuationCents) },
+              ]}
+            />
+            {c.about && <p className="mt-5 border-t border-ink-900/10 pt-4 text-sm leading-relaxed whitespace-pre-line text-ink-700">{c.about}</p>}
+          </Panel>
+          <Panel title="On Vestora">
+            <Facts
+              items={[
+                { label: "Products", value: <span className="tabular">{formatNumber(c.productCount)}</span> },
+                { label: "Raised", value: <span className="tabular">{formatCents(c.raisedCents)}</span> },
+                { label: "Documents", value: c.documents.length ? c.documents.map((d) => d.title).join(", ") : "None yet" },
+                { label: "Where it sells", value: c.salesChannels.length ? c.salesChannels.join(", ") : "—" },
+              ]}
+            />
+          </Panel>
+        </div>
+
+        <Panel title="Team">
+          {team.ok ? <TeamTable members={team.data} /> : <ErrorState title="The team didn't load" message={team.error.message} />}
+        </Panel>
+      </div>
+    </ConsolePage>
+  );
+}

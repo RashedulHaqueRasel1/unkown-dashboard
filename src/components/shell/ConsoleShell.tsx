@@ -3,17 +3,18 @@ import { navFor, roleLabel } from "@/lib/navigation/console";
 import { cn } from "@/lib/utils/cn";
 import { Icon } from "@/components/ui";
 import type { StaffUser } from "@/types/auth";
-import { MobileMenu, PageTitleBar, SideNav, SignOutButton } from "./ConsoleNav";
+import type { ActingAs } from "@/types/companies";
+import { ActingAsBar, MobileMenu, PageTitleBar, SideNav, SignOutButton } from "./ConsoleNav";
 
 /**
  * The console's frame for one signed-in person (plan, section 4): their menu
  * on the left (a menu button on phones), the page title and who they are on
- * top, and the bars that must always show: the test environment, and a
- * suspended company.
+ * top, and the bars that must always show: the test environment, a
+ * suspended company, and "Acting as …" while an admin acts as a company.
  */
-export function ConsoleShell({ user, children }: { user: StaffUser; children: ReactNode }) {
-  const groups = navFor(user);
-  const heading = user.kind === "admin" ? "Vestora admin" : (user.company?.name ?? "Vestora");
+export function ConsoleShell({ user, actingAs, children }: { user: StaffUser; actingAs: ActingAs | null; children: ReactNode }) {
+  const groups = navFor(user, actingAs);
+  const heading = actingAs ? actingAs.name : user.kind === "admin" ? "Vestora admin" : (user.company?.name ?? "Vestora");
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -22,6 +23,7 @@ export function ConsoleShell({ user, children }: { user: StaffUser; children: Re
       </aside>
 
       <div className="flex min-h-dvh min-w-0 flex-col">
+        {actingAs && <ActingAsBar name={actingAs.name} />}
         {user.environment === "test" && <TestEnvironmentBar />}
         {user.company?.status === "suspended" && <SuspendedCompanyBar name={user.company.name} />}
 
@@ -33,7 +35,7 @@ export function ConsoleShell({ user, children }: { user: StaffUser; children: Re
             </div>
             <div className="hidden min-w-0 text-right sm:block">
               <p className="truncate text-sm font-medium text-ink-900">{user.name}</p>
-              <p className="truncate text-xs text-ink-500">{roleLabel(user)}</p>
+              <p className="truncate text-xs text-ink-500">{roleLabel(user, actingAs)}</p>
             </div>
             <SignOutButton />
           </div>

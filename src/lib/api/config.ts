@@ -19,6 +19,8 @@ export const ACCESS_COOKIE = "vestora_staff_access";
 export const REFRESH_COOKIE = "vestora_staff_refresh";
 /** The step-up token from A6, good for 5 minutes of money actions (rule S5). */
 export const STEP_UP_COOKIE = "vestora_staff_step_up";
+/** The company an admin is acting as (flow F10, rule S8). Ends after 30 minutes without a request. */
+export const ACT_AS_COOKIE = "vestora_staff_act_as";
 
 /** The API base URL without a trailing slash, or null when no backend is configured. */
 export function apiBaseUrl(): string | null {
