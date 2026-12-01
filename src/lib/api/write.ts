@@ -1,6 +1,7 @@
 import { universalApi, type HttpMethod } from "@/actions/universal-api";
 import { checked } from "@/lib/api/contract";
 import { isApiConfigured } from "@/lib/api/config";
+import { readStepUpToken } from "@/lib/api/cookies";
 import type { Decoder } from "@/lib/api/decode";
 import { errors } from "@/lib/api/errors";
 import type { ActionResult, ApiError } from "@/types/shared";
@@ -18,6 +19,12 @@ const messages: Record<string, string> = {
   last_owner: "A company needs at least one owner. Make someone else owner first.",
   cannot_remove_self: "You can't remove yourself. Ask another owner.",
   act_as_company_required: "Choose a company to act as first.",
+  in_review: "This product is waiting for review, so it can't change now. Take it back to draft first.",
+  needs_request: "These terms can't change directly on a live product. Ask an admin to change them.",
+  request_pending: "There's already a request like this waiting. Cancel that one first.",
+  invalid_campaign_status: "The campaign can't do that in its current state. Refresh to see where it is.",
+  campaign_ended: "This campaign's closing date has passed. Move the closing date first.",
+  step_up_required: "Enter the code from your authenticator app to do this.",
 };
 
 export function explain(error: ApiError): ApiError {
@@ -31,10 +38,17 @@ export async function apiWrite<T>(
   method: HttpMethod,
   data: unknown,
   decode: Decoder<T>,
-  options: { actAsCompany?: string } = {},
+  options: { actAsCompany?: string; stepUp?: boolean } = {},
 ): Promise<ActionResult<T>> {
   if (!isApiConfigured()) return { ok: false, error: errors.notConfigured() };
-  const res = checked(await universalApi({ endpoint, method, data, ...options }), decode, `${method} ${endpoint}`);
+  const { stepUp, ...rest } = options;
+  // Rule S5: the token from A6 lives in an HttpOnly cookie; without one the API answers step_up_required and the screen asks for a code.
+  const stepUpToken = stepUp ? await readStepUpToken() : undefined;
+  const res = checked(
+    await universalApi({ endpoint, method, data, ...rest, ...(stepUpToken ? { stepUpToken } : {}) }),
+    decode,
+    `${method} ${endpoint}`,
+  );
   return res.ok ? { ok: true, data: res.data } : { ok: false, error: explain(res.error) };
 }
 

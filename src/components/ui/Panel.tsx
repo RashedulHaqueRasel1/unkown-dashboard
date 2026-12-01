@@ -28,10 +28,10 @@ export function Facts({ items }: { items: { label: string; value: ReactNode }[] 
   );
 }
 
-/** A short message on the page: "Saved", or a warning with a link. */
+/** A short message on the page: "Saved", or a warning with a link or a short list (a div, so it may hold one). */
 export function Notice({ tone = "info", children }: { tone?: "info" | "success" | "caution"; children: ReactNode }) {
   return (
-    <p
+    <div
       role={tone === "success" ? "status" : undefined}
       className={cn(
         "rounded-xl border px-4 py-3 text-sm",
@@ -41,6 +41,6 @@ export function Notice({ tone = "info", children }: { tone?: "info" | "success" 
       )}
     >
       {children}
-    </p>
+    </div>
   );
 }

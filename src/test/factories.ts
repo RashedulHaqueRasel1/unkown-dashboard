@@ -1,6 +1,8 @@
 import type { AuditEntry } from "@/types/audit";
 import type { AuthenticatorSetup, Invite, LoginChallenge, StaffSession, StaffUser } from "@/types/auth";
 import type { Application, ApplicationDetail, CompanyAdmin, CompanyProfile, StoredFile, TeamMember } from "@/types/companies";
+import type { Campaign, ChangeRequest, ProductAdmin } from "@/types/products";
+import type { Emergency } from "@/types/settings";
 import type { ApiError } from "@/types/shared";
 
 /**
@@ -184,4 +186,89 @@ export function makeStoredFile(overrides: Partial<StoredFile> = {}): StoredFile 
     createdAt: "2026-12-01T09:00:00Z",
     ...overrides,
   };
+}
+
+export function makeCampaign(overrides: Partial<Campaign> = {}): Campaign {
+  return {
+    status: "live",
+    currency: "USD",
+    targetCapCents: 5000000,
+    poolCents: 3200000,
+    investorCount: 214,
+    startsAt: "2026-11-20T09:00:00Z",
+    endsAt: "2026-12-05T13:00:00Z",
+    runningCents: 1840000,
+    runningCount: 96,
+    autoRenewCount: 41,
+    watcherCount: 312,
+    pausedAt: null,
+    pausedBy: null,
+    pauseReason: null,
+    pausesLast30Days: 0,
+    ...overrides,
+  };
+}
+
+export function makeProduct(overrides: Partial<ProductAdmin> = {}): ProductAdmin {
+  return {
+    id: "prd_1",
+    slug: "dhaka-tea-co-premium-blend",
+    company: { id: "co_1", slug: "dhaka-tea-co", name: "Dhaka Tea Co" },
+    reviewStatus: "approved",
+    name: "Premium tea blend",
+    imageFileId: "fil_4",
+    imageUrl: "https://cdn.example/p/123.jpg",
+    category: "food_and_drink",
+    description: "A black tea blend grown in Sylhet and sold in 340 shops.",
+    plans: ["high_risk", "low_risk"],
+    investorSharePercent: 40,
+    limits: { minInvestmentCents: 5000, maxInvestmentCents: 500000 },
+    forecast: { minPercent: 4, maxPercent: 7 },
+    metrics: { priceCents: 500, marginPercent: 18, stockInMarket: 3150 },
+    risks: [{ id: "rsk_1", text: "Tea prices rose 12% last year." }],
+    documents: [{ fileId: "fil_9", title: "2025 accounts" }],
+    campaign: makeCampaign(),
+    proposedCampaign: { targetCapCents: null, startsAt: null, endsAt: null },
+    reviewComments: [],
+    openRequests: [],
+    submittedAt: "2026-11-15T10:00:00Z",
+    approvedAt: "2026-11-16T12:00:00Z",
+    createdAt: "2026-11-14T09:00:00Z",
+    ...overrides,
+  };
+}
+
+/** A draft: no campaign yet, with the company's proposed target and dates. */
+export function makeDraftProduct(overrides: Partial<ProductAdmin> = {}): ProductAdmin {
+  return makeProduct({
+    reviewStatus: "draft",
+    campaign: null,
+    proposedCampaign: { targetCapCents: 5000000, startsAt: "2026-12-10T09:00:00Z", endsAt: "2026-12-30T13:00:00Z" },
+    submittedAt: null,
+    approvedAt: null,
+    ...overrides,
+  });
+}
+
+export function makeRequest(overrides: Partial<ChangeRequest> = {}): ChangeRequest {
+  return {
+    id: "req_5",
+    type: "resume",
+    status: "pending",
+    product: { id: "prd_1", name: "Premium tea blend" },
+    company: { id: "co_1", name: "Dhaka Tea Co" },
+    changes: {},
+    current: {},
+    reason: "The factory is repaired.",
+    requestedBy: { kind: "company_user", id: "stf_7", name: "Rahim Uddin", onBehalfOf: null },
+    requestedAt: "2026-12-01T16:00:00Z",
+    decidedBy: null,
+    decidedAt: null,
+    decisionReason: null,
+    ...overrides,
+  };
+}
+
+export function makeEmergency(overrides: Partial<Emergency> = {}): Emergency {
+  return { pauseInvestments: false, pauseDeposits: false, pauseWithdrawals: false, platformNotice: null, changedBy: null, changedAt: null, reason: null, ...overrides };
 }
