@@ -16,6 +16,19 @@ describe("parseListQuery", () => {
   });
 });
 
+describe("screen filters", () => {
+  const withFilters = { ...allowed, filters: { asset: ["USDT", "USDC"], from: (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) } };
+
+  it("keeps only allowed filters, and carries them into links and the API query", () => {
+    const query = parseListQuery({ asset: "USDT", from: "yesterday", network: "TRC20" }, withFilters);
+    expect(query.filters).toEqual({ asset: "USDT" });
+    expect(parseListQuery({ from: "2026-11-01" }, withFilters).filters).toEqual({ from: "2026-11-01" });
+    expect(apiSearch({ ...query, cursor: "c1" })).toBe("asset=USDT&cursor=c1&limit=25");
+    expect(listHref("/deposits", query, { cursor: "c2" })).toBe("/deposits?asset=USDT&cursor=c2");
+    expect(listHref("/deposits", query, { filters: { asset: "" } })).toBe("/deposits");
+  });
+});
+
 describe("apiSearch", () => {
   it("builds the API's query string", () => {
     expect(apiSearch({ status: "received", q: "sun harvest", sort: "receivedAt", cursor: "c1", limit: 25 })).toBe("status=received&q=sun+harvest&sort=receivedAt&cursor=c1&limit=25");

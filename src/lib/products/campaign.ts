@@ -79,5 +79,5 @@ export function relativeTo(iso: string, now: number): string {
 /** Whether a request waits over a day: shown red to admins (A46). */
 export const isOverdue = (requestedAt: string, now: number) => now - Date.parse(requestedAt) > 24 * 60 * 60 * 1000;
 
-/** A request type that needs a fresh authenticator code to approve (A47). */
-export const approvalNeedsStepUp = (type: RequestType) => type === "change_terms" || type === "close";
+/** A request type that needs a fresh authenticator code to approve (A47; a correction moves money, 04 A55). */
+export const approvalNeedsStepUp = (type: RequestType) => type === "change_terms" || type === "close" || type === "correction";

@@ -3,6 +3,7 @@
 import { invalid } from "@/lib/api/errors";
 import { campaignChange, changeRequest, productAdmin } from "@/lib/api/schemas/products";
 import { apiWrite, noContent, reasonError } from "@/lib/api/write";
+import { approvalNeedsStepUp } from "@/lib/products/campaign";
 import { isToken } from "@/lib/utils/validation";
 import type { CampaignChange, ChangeRequest, ProductAdmin, RequestType } from "@/types/products";
 import type { ActionResult } from "@/types/shared";
@@ -82,12 +83,12 @@ export async function cancelRequest(requestId: string): Promise<ActionResult<nul
   return apiWrite(`/company/requests/${encodeURIComponent(requestId)}`, "DELETE", undefined, noContent);
 }
 
-/** A47. Applies a request. Changing terms and closing need a fresh authenticator code. */
+/** A47. Applies a request. Changing terms, closing and a correction need a fresh authenticator code. */
 export async function approveRequest(requestId: string, input: { type: RequestType; reason: string }): Promise<ActionResult<ChangeRequest>> {
   if (!isToken(requestId)) return { ok: false, error: { code: "not_found", message: "This request no longer exists.", status: 404 } };
   const reason = typeof input?.reason === "string" ? input.reason.trim() : "";
   if (reason.length > 500) return { ok: false, error: invalid({ reason: "Keep the reason under 500 characters." }) };
-  const stepUp = input?.type === "change_terms" || input?.type === "close";
+  const stepUp = approvalNeedsStepUp(input?.type);
   return apiWrite(`/admin/requests/${encodeURIComponent(requestId)}/approve`, "POST", reason ? { reason } : {}, changeRequest, { stepUp });
 }
 

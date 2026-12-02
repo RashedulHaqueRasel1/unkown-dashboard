@@ -2,7 +2,11 @@ import type { AuditEntry } from "@/types/audit";
 import type { AuthenticatorSetup, Invite, LoginChallenge, StaffSession, StaffUser } from "@/types/auth";
 import type { Application, ApplicationDetail, CompanyAdmin, CompanyProfile, StoredFile, TeamMember } from "@/types/companies";
 import type { Campaign, ChangeRequest, ProductAdmin } from "@/types/products";
-import type { Emergency } from "@/types/settings";
+import type { ProductUpdate, Question } from "@/types/content";
+import type { ActAsLink, Device, InvestorAdmin, InvestorRow, KycQueueItem, KycReview, Note, RejectReason } from "@/types/investors";
+import type { AdminCandle, SalesImport, SalesRow, SettlementPreview, UnitValueFormula } from "@/types/sales";
+import type { DepositAdmin, WithdrawalAdmin } from "@/types/money";
+import type { Emergency, NetworkSetting } from "@/types/settings";
 import type { ApiError } from "@/types/shared";
 
 /**
@@ -271,4 +275,242 @@ export function makeRequest(overrides: Partial<ChangeRequest> = {}): ChangeReque
 
 export function makeEmergency(overrides: Partial<Emergency> = {}): Emergency {
   return { pauseInvestments: false, pauseDeposits: false, pauseWithdrawals: false, platformNotice: null, changedBy: null, changedAt: null, reason: null, ...overrides };
+}
+
+const companyActor = { kind: "company_user" as const, id: "stf_9", name: "Rahim Uddin", onBehalfOf: null };
+
+export function makeSalesRow(overrides: Partial<SalesRow> = {}): SalesRow {
+  return {
+    period: "2026-12-01T00:00:00Z",
+    interval: "1d",
+    unitsSold: 281,
+    revenueCents: 140500,
+    profitCents: 25290,
+    stockInMarket: 3150,
+    enteredBy: companyActor,
+    enteredAt: "2026-12-02T00:10:00Z",
+    flag: null,
+    releasedBy: null,
+    lockedAt: null,
+    ...overrides,
+  };
+}
+
+export function makeSalesImport(overrides: Partial<SalesImport> = {}): SalesImport {
+  return {
+    importId: "imp_3",
+    expiresAt: "2026-12-02T16:00:00Z",
+    summary: { rows: 3, new: 1, changed: 1, unchanged: 0, errors: 1, warnings: 0 },
+    rows: [
+      { row: 2, period: "2026-11-14T00:00:00Z", action: "error", message: "revenue 12,40O isn't a number", before: null, after: null },
+      { row: 3, period: "2026-11-28T00:00:00Z", action: "change", message: null, before: { revenueCents: 120000 }, after: { revenueCents: 125000 } },
+      { row: 4, period: "2026-11-29T00:00:00Z", action: "new", message: null, before: null, after: { revenueCents: 1000 } },
+    ],
+    committedAt: null,
+    ...overrides,
+  };
+}
+
+export function makeSettlement(overrides: Partial<SettlementPreview> = {}): SettlementPreview {
+  return {
+    currency: "USD",
+    investmentsAffected: 96,
+    underpaid: { count: 10, totalCents: 4210 },
+    overpaid: { count: 86, totalCents: 31800, recoverableNowCents: 29500, notRecoverableCents: 2300, investorsShortCount: 4 },
+    candlesChanged: 25,
+    runningInvestmentsAffected: 41,
+    ...overrides,
+  };
+}
+
+export function makeFormula(overrides: Partial<UnitValueFormula> = {}): UnitValueFormula {
+  return {
+    type: "profit_based",
+    startUnitValue: 100,
+    interval: "1h",
+    maxChangePercent: 2,
+    effectiveFrom: "2026-11-20T09:00:00Z",
+    history: [{ type: "profit_based", startUnitValue: 100, interval: "1h", effectiveFrom: "2026-11-20T09:00:00Z", setBy: { kind: "admin", id: "stf_1", name: "Arif", onBehalfOf: null }, reason: "Launch." }],
+    ...overrides,
+  };
+}
+
+export function makeCandle(overrides: Partial<AdminCandle> = {}): AdminCandle {
+  return { t: "2026-11-30T00:00:00Z", o: 121.1, h: 121.6, l: 121, c: 121.38, source: "formula", editedBy: null, usedInPayouts: true, ...overrides };
+}
+
+export function makeUpdate(overrides: Partial<ProductUpdate> = {}): ProductUpdate {
+  return { id: "upd_1", title: "New shop in Chattogram", body: "We opened a new shop.", postedAt: "2026-11-20T10:00:00Z", editedAt: null, hidden: false, author: companyActor, ...overrides };
+}
+
+export function makeQuestion(overrides: Partial<Question> = {}): Question {
+  return {
+    id: "q_1",
+    productId: "prd_1",
+    productName: null,
+    body: "Where is the tea packed?",
+    askedBy: "Amina R.",
+    askedAt: "2026-11-21T09:00:00Z",
+    answer: null,
+    hidden: false,
+    ...overrides,
+  };
+}
+
+export function makeInvestorRow(overrides: Partial<InvestorRow> = {}): InvestorRow {
+  return {
+    id: "inv_u_7a21",
+    fullName: "Amina Rahman",
+    username: "amina90",
+    phoneMasked: "+880 17•• •••678",
+    emailMasked: "a••••@gmail.com",
+    country: "BD",
+    status: "active",
+    kycStatus: "approved",
+    currency: "USD",
+    totalCents: 524000,
+    joinedAt: "2026-11-03T08:00:00Z",
+    lastSeenAt: "2026-12-01T14:00:00Z",
+    ...overrides,
+  };
+}
+
+export function makeInvestor(overrides: Partial<InvestorAdmin> = {}): InvestorAdmin {
+  return {
+    ...makeInvestorRow(),
+    phone: "+880 1712 345678",
+    email: "amina@gmail.com",
+    address: { line1: "12 Lake Road", line2: null, city: "Dhaka", postcode: "1212", country: "BD" },
+    dateOfBirth: "1990-04-21",
+    twoFactorEnabled: true,
+    wallet: {
+      currency: "USD",
+      totalCents: 524000,
+      availableCents: 65000,
+      lockedLowRiskCents: 400000,
+      inHighRiskCents: 59000,
+      pendingCents: 0,
+      unwithdrawnProfitCents: 1990,
+      nextUnlockAt: "2026-12-14T15:17:00Z",
+      nextPayoutAt: null,
+    },
+    portfolio: { currency: "USD", investedNowCents: 459000, currentValueCents: 462240, allTimeProfitCents: 31240 },
+    frozen: null,
+    flags: [],
+    counts: { investments: 14, deposits: 3, withdrawals: 1, openActAsSessions: 0 },
+    ...overrides,
+  };
+}
+
+export function makeKycReview(overrides: Partial<KycReview> = {}): KycReview {
+  return {
+    status: "pending",
+    rejection: null,
+    personal: { fullName: "Amina Rahman", dateOfBirth: "1990-04-21", nationality: "BD" },
+    address: { line1: "12 Lake Road", line2: null, city: "Dhaka", postcode: "1212", country: "BD" },
+    document: { type: "passport", uploadedAt: "2026-11-30T15:55:00Z" },
+    selfie: { uploadedAt: "2026-11-30T15:58:00Z" },
+    submittedAt: "2026-11-30T16:00:00Z",
+    reviewedAt: null,
+    images: {
+      documentFront: { url: "https://files.example.com/front", expiresAt: "2026-12-01T15:22:00Z" },
+      documentBack: null,
+      selfie: { url: "https://files.example.com/selfie", expiresAt: "2026-12-01T15:22:00Z" },
+    },
+    documentNumber: "A01234567",
+    ageYears: 36,
+    returnProductSlug: "dhaka-tea-co-premium-blend",
+    flags: [],
+    history: [],
+    ...overrides,
+  };
+}
+
+export function makeKycQueueItem(overrides: Partial<KycQueueItem> = {}): KycQueueItem {
+  return { investorId: "inv_u_7a21", fullName: "Amina Rahman", country: "BD", documentType: "passport", submittedAt: "2026-11-30T16:00:00Z", waitingHours: 22, flags: [], ...overrides };
+}
+
+export function makeRejectReason(overrides: Partial<RejectReason> = {}): RejectReason {
+  return { code: "document_blurry", message: "The photo of your ID is blurry.", redoStep: "document", ...overrides };
+}
+
+export function makeDevice(overrides: Partial<Device> = {}): Device {
+  return { id: "dev_1", name: "Chrome on Windows", location: "Dhaka, Bangladesh", lastActiveAt: "2026-12-01T15:00:00Z", current: false, ...overrides };
+}
+
+export function makeNote(overrides: Partial<Note> = {}): Note {
+  return { id: "note_1", body: "Called about a late payout.", by: { kind: "admin", id: "stf_1", name: "Arif", onBehalfOf: null }, at: "2026-12-01T10:00:00Z", ...overrides };
+}
+
+export function makeActAsLink(overrides: Partial<ActAsLink> = {}): ActAsLink {
+  return { sessionId: "act_3", url: "https://app.example.com/act-as?token=ast_1", expiresAt: "2026-12-01T15:18:04Z", othersActing: [], ...overrides };
+}
+
+export function makeDeposit(overrides: Partial<DepositAdmin> = {}): DepositAdmin {
+  return {
+    id: "dep_1",
+    status: "completed",
+    currency: "USD",
+    amountCents: 101990,
+    reference: "DEP-10482",
+    createdAt: "2026-11-30T15:17:04Z",
+    completedAt: "2026-11-30T15:20:00Z",
+    crypto: {
+      asset: "USDT",
+      network: "TRC20",
+      address: "TXYZ1234abcd5678efgh9112ijkm3456mn",
+      txHash: "9f".repeat(32),
+      explorerUrl: "https://tronscan.org/#/transaction/9f",
+      confirmations: 20,
+      confirmationsRequired: 20,
+    },
+    investor: { id: "inv_u_7a21", name: "Amina Rahman" },
+    adminStatus: "credited",
+    provider: { name: "Provider", paymentId: "pay_88", receivedAt: "2026-11-30T15:17:00Z" },
+    onChainAmount: "1019.904512",
+    matchedBy: null,
+    note: null,
+    ...overrides,
+  };
+}
+
+export function makeWithdrawal(overrides: Partial<WithdrawalAdmin> = {}): WithdrawalAdmin {
+  return {
+    id: "wd_1",
+    status: "pending",
+    currency: "USD",
+    reference: "WDR-2041",
+    createdAt: "2026-12-02T10:00:00Z",
+    completedAt: null,
+    crypto: null,
+    investor: { id: "inv_u_7a21", name: "Amina Rahman", joinedAt: "2026-11-03T08:00:00Z", kycStatus: "approved" },
+    reviewStatus: "awaiting_review",
+    address: { id: "wa_1", name: "My Trust Wallet", asset: "USDT", network: "TRC20", address: "TXYZ1234abcd5678efgh9112ijkm3456mn", addedAt: "2026-11-05T10:00:00Z", addedBy: "investor" },
+    quote: { amountCents: 101990, profitPartCents: 1990, withdrawalFeeCents: 49, networkFeeCents: 100, receiveCents: 101841 },
+    flags: [],
+    history: { depositedCents: 150000, investedCents: 100000, withdrawnCents: 0, lastWithdrawalAt: null },
+    decidedBy: null,
+    decidedAt: null,
+    rejectionReason: null,
+    holdNote: null,
+    ...overrides,
+  };
+}
+
+export function makeNetworkSetting(overrides: Partial<NetworkSetting> = {}): NetworkSetting {
+  return {
+    asset: "USDT",
+    network: "TRC20",
+    depositsOpen: true,
+    withdrawalsOpen: true,
+    minDepositCents: 2000,
+    minWithdrawalCents: 2000,
+    networkFeeCents: 100,
+    confirmationsRequired: null,
+    typicalMinutes: 3,
+    sortOrder: 1,
+    updatedBy: null,
+    updatedAt: "2026-12-01T09:00:00Z",
+    ...overrides,
+  };
 }

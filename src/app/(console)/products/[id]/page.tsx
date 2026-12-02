@@ -5,19 +5,29 @@ import { CampaignActions } from "@/components/products/CampaignActions";
 import { ProductForm } from "@/components/products/ProductForm";
 import { ProductReview } from "@/components/products/ProductReview";
 import { RequestList } from "@/components/products/RequestList";
+import { QuestionList } from "@/components/content/QuestionList";
+import { UpdateList } from "@/components/content/UpdateList";
+import { RevenueChart } from "@/components/sales/Charts";
+import { SalesData } from "@/components/sales/SalesData";
+import { UnitValue } from "@/components/sales/UnitValue";
 import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn, type SignedInConsole } from "@/components/shell/SignedIn";
-import { EmptyState, ErrorState, Facts, LocalTime, Notice, Panel, StatusBadge } from "@/components/ui";
+import { ButtonLink, EmptyState, ErrorState, Facts, LocalTime, Notice, Panel, StatusBadge } from "@/components/ui";
+import { getQuestions, getUpdates } from "@/lib/api/content-data";
 import { getAdminRequests, getCompanyRequests, getProduct } from "@/lib/api/product-data";
+import { getCandles, getFormula, getSales } from "@/lib/api/sales-data";
 import { seesCompany } from "@/lib/auth/require-staff";
 import { can } from "@/lib/permissions";
 import { campaignActions, raisedPercent, relativeTo } from "@/lib/products/campaign";
 import { isEditableDraft } from "@/lib/products/form";
 import { campaignStatus, reviewStatus } from "@/lib/products/labels";
+import { dailyRevenue } from "@/lib/sales/form";
+import { lastDays } from "@/lib/sales/period";
 import { requestTime } from "@/lib/utils/clock";
 import { cn } from "@/lib/utils/cn";
 import { formatCents, formatNumber } from "@/lib/utils/format";
+import type { StaffUser } from "@/types/auth";
 import type { ProductAdmin } from "@/types/products";
 
 export const metadata: Metadata = { title: "Product" };
@@ -25,12 +35,18 @@ export const metadata: Metadata = { title: "Product" };
 const TABS = [
   { key: "details", label: "Details" },
   { key: "campaign", label: "Campaign" },
+  { key: "sales", label: "Sales data" },
+  { key: "updates", label: "Updates" },
+  { key: "questions", label: "Questions" },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
+const tabOf = (value: unknown): Tab => TABS.find((t) => t.key === value)?.key ?? "details";
+
 /**
  * One product, the same page for the company and the admin (plan, "Product
- * page"): Details (flow F5) and Campaign with its requests (flow F6). An
+ * page"): Details (flow F5), Campaign with its requests (flow F6), Sales data
+ * with the unit value (F8, F8a, F8b), Updates and Questions (F9). An
  * admin who isn't acting as the company opens it from the Products list,
  * whose link carries `?company=`, and reads it as that company (rule S8).
  */
@@ -48,7 +64,7 @@ async function Product({
   searchParams: PageProps<"/products/[id]">["searchParams"];
 }) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const tab: Tab = query.tab === "campaign" ? "campaign" : "details";
+  const tab = tabOf(query.tab);
   const asCompany = seesCompany(user, actingAs);
   // An admin outside the company reviews; they need the permission and the company from the link.
   if (!asCompany && !can(user, "product.review")) notFound();
@@ -133,8 +149,18 @@ async function Product({
               direct={direct}
             />
           </>
-        ) : (
+        ) : tab === "campaign" ? (
           <CampaignTab product={p} allowed={allowed} companyId={companyId} now={now} outside={!asCompany} admin={direct} />
+        ) : !p.campaign ? (
+          <EmptyState icon={tab === "sales" ? "coins" : tab === "updates" ? "document" : "quote"} title="Not open to investors yet">
+            {tab === "sales" ? "Sales data" : tab === "updates" ? "Updates" : "Questions"} start once an admin approves the product.
+          </EmptyState>
+        ) : tab === "sales" ? (
+          <SalesTab product={p} user={user} companyId={companyId} now={now} suspended={suspended} cursor={typeof query.cursor === "string" ? query.cursor : null} tabHref={tabHref("sales")} />
+        ) : tab === "updates" ? (
+          <UpdatesTab product={p} user={user} companyId={companyId} suspended={suspended} />
+        ) : (
+          <QuestionsTab product={p} user={user} companyId={companyId} now={now} suspended={suspended} />
         )}
       </div>
     </ConsolePage>
@@ -235,4 +261,138 @@ async function CampaignTab({
 async function productRequests(companyId: string) {
   const res = await getAdminRequests({ companyId });
   return res.ok ? { ok: true as const, data: res.data.data } : res;
+}
+
+/**
+ * Sales data (flows F8, F8a, F8b): when data last came in, revenue by day,
+ * every period with "Edit" (or "Fix…" once paid out), then the unit value
+ * formula and candles. 30 days at a time; older rows page by cursor.
+ */
+async function SalesTab({
+  product: p,
+  user,
+  companyId,
+  now,
+  suspended,
+  cursor,
+  tabHref,
+}: {
+  product: ProductAdmin;
+  user: StaffUser;
+  companyId?: string;
+  now: number;
+  suspended: boolean;
+  cursor: string | null;
+  tabHref: string;
+}) {
+  const range = lastDays(30, now);
+  const [sales, formula, candles] = await Promise.all([
+    getSales(p.id, range.from, range.to, cursor, companyId),
+    getFormula(p.id, companyId),
+    getCandles(p.id, range.from, range.to, companyId),
+  ]);
+  const rows = sales.ok ? sales.data.data : [];
+  const interval = formula.ok ? formula.data.interval : (rows[0]?.interval ?? null);
+  const direct = user.kind === "admin";
+  const status = sales.ok ? sales.data.status : null;
+  const olderHref = sales.ok && sales.data.nextCursor ? `${tabHref}&cursor=${encodeURIComponent(sales.data.nextCursor)}` : null;
+
+  return (
+    <>
+      <Panel
+        title="Sales data"
+        actions={
+          status?.lastPeriod ? (
+            <span className="flex flex-wrap items-center gap-2 text-sm text-ink-500">
+              Last data: <LocalTime iso={status.lastPeriod} />
+              <StatusBadge tone={status.late ? "danger" : "success"}>{status.late ? "Late" : "On time"}</StatusBadge>
+            </span>
+          ) : undefined
+        }
+      >
+        {!sales.ok ? (
+          <ErrorState title="Sales data didn't load" message={sales.error.message} />
+        ) : !interval ? (
+          <ErrorState title="The unit value formula didn't load" message={formula.ok ? "Try again in a moment." : formula.error.message} />
+        ) : (
+          <div className="flex flex-col gap-6">
+            {status?.late && (
+              <Notice tone="caution">
+                Data is late
+                {status.expectedBy ? (
+                  <>
+                    {" "}
+                    (expected by <LocalTime iso={status.expectedBy} />)
+                  </>
+                ) : null}
+                . Investors see “Last updated” instead of live figures until it comes in.
+              </Notice>
+            )}
+            {!cursor && <RevenueChart days={dailyRevenue(rows, 30, now)} />}
+            <SalesData
+              productId={p.id}
+              rows={rows}
+              interval={interval}
+              investorSharePercent={p.investorSharePercent}
+              allowed={{
+                write: can(user, "sales.write") && !suspended,
+                correct: direct || (can(user, "campaign.request") && !suspended),
+                release: can(user, "sales.release"),
+              }}
+              direct={direct}
+              companyId={companyId}
+              now={now}
+            />
+            {(olderHref || cursor) && (
+              <div className="flex gap-2">
+                {cursor && <ButtonLink href={tabHref}>Newest</ButtonLink>}
+                {olderHref && <ButtonLink href={olderHref}>Older rows</ButtonLink>}
+              </div>
+            )}
+          </div>
+        )}
+      </Panel>
+
+      {formula.ok ? (
+        candles.ok ? (
+          <UnitValue
+            productId={p.id}
+            formula={formula.data}
+            candles={candles.data}
+            admin={can(user, "unit_value.edit")}
+            marginSet={p.metrics.marginPercent !== null}
+            now={now}
+            range={range}
+          />
+        ) : (
+          <ErrorState title="The unit value didn't load" message={candles.error.message} />
+        )
+      ) : (
+        sales.ok && interval && <ErrorState title="The unit value formula didn't load" message={formula.error.message} />
+      )}
+    </>
+  );
+}
+
+/** Updates (flow F9): published at once; an admin can hide one. */
+async function UpdatesTab({ product: p, user, companyId, suspended }: { product: ProductAdmin; user: StaffUser; companyId?: string; suspended: boolean }) {
+  const res = await getUpdates(p.id, companyId);
+  if (!res.ok) return <ErrorState title="Updates didn't load" message={res.error.message} />;
+  return <UpdateList productId={p.id} updates={res.data} canWrite={can(user, "content.write") && !suspended} canModerate={can(user, "content.moderate")} companyId={companyId} />;
+}
+
+/** Questions on this product (flow F9), unanswered first. */
+async function QuestionsTab({ product: p, user, companyId, now, suspended }: { product: ProductAdmin; user: StaffUser; companyId?: string; now: number; suspended: boolean }) {
+  const res = await getQuestions({ status: null, productId: p.id }, companyId);
+  if (!res.ok) return <ErrorState title="Questions didn't load" message={res.error.message} />;
+  return (
+    <QuestionList
+      questions={res.data}
+      canAnswer={can(user, "content.write") && !suspended}
+      canModerate={can(user, "content.moderate")}
+      companyId={companyId}
+      now={now}
+      emptyText="When investors ask about this product, their questions show here."
+    />
+  );
 }

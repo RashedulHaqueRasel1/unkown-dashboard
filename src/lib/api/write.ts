@@ -25,6 +25,22 @@ const messages: Record<string, string> = {
   invalid_campaign_status: "The campaign can't do that in its current state. Refresh to see where it is.",
   campaign_ended: "This campaign's closing date has passed. Move the closing date first.",
   step_up_required: "Enter the code from your authenticator app to do this.",
+  period_locked: "A payout already used this period, so it can't change directly. Ask for a correction instead.",
+  period_in_future: "This period hasn't ended yet. Add its data once it has.",
+  period_not_aligned: "Choose the start of a period: a whole hour, or a day.",
+  import_expired: "This upload is over an hour old. Upload the file again.",
+  already_answered: "Someone has already answered this. Refresh to see the answer.",
+  in_use: "Another investor already uses this. Check it, or change theirs first.",
+  not_empty: "The account still has money or running investments. It can close once both are at zero.",
+  kyc_not_pending: "This identity check isn't waiting any more. Refresh to see its decision.",
+  balance_below_zero: "That would take Available below zero.",
+  current_device: "This is the device the investor is using now.",
+  not_found_at_provider: "The payment provider has no transaction with this hash on that coin and network. Check the hash, coin and network.",
+  already_credited: "This transaction is already credited to an investor.",
+  insufficient_available: "The investor's Available is less than this deposit, so it can't be taken back. Put the account on hold and decide separately.",
+  not_awaiting_review: "This withdrawal isn't waiting for review any more. Refresh to see what happened.",
+  investor_frozen: "The investor's account is on hold, so this withdrawal can't be sent.",
+  alert_flag: "This withdrawal has a red warning, so approve it on its own.",
 };
 
 export function explain(error: ApiError): ApiError {
@@ -38,7 +54,7 @@ export async function apiWrite<T>(
   method: HttpMethod,
   data: unknown,
   decode: Decoder<T>,
-  options: { actAsCompany?: string; stepUp?: boolean } = {},
+  options: { actAsCompany?: string; stepUp?: boolean; idempotencyKey?: string } = {},
 ): Promise<ActionResult<T>> {
   if (!isApiConfigured()) return { ok: false, error: errors.notConfigured() };
   const { stepUp, ...rest } = options;

@@ -5,6 +5,7 @@ import { useRequestDecisions } from "@/hooks/products/useCampaign";
 import { approvalNeedsStepUp, isOverdue } from "@/lib/products/campaign";
 import { fieldLabel, formatFieldValue, REQUEST_TYPES, requestStatus } from "@/lib/products/labels";
 import { Button, CodeInput, Dialog, EmptyState, Field, FormError, LocalTime, StatusBadge, TextArea, errorProps } from "@/components/ui";
+import { SettlementSummary } from "@/components/sales/SettlementSummary";
 import type { ChangeRequest } from "@/types/products";
 
 /**
@@ -78,7 +79,7 @@ export function RequestList({
                 <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
                 {r.status === "pending" && mode === "admin" && (
                   <div className="flex gap-2">
-                    <Button tone="primary" onClick={() => d.startApprove(r)}>
+                    <Button tone="primary" onClick={() => void d.startApprove(r)}>
                       Approve
                     </Button>
                     <Button onClick={() => d.startReject(r)}>Reject</Button>
@@ -122,8 +123,17 @@ export function RequestList({
               {d.request?.type === "close" && "The campaign closes for good. Running investments pay out as normal."}
               {d.request?.type === "change_terms" && "New investments use the new terms. Running ones keep theirs."}
               {d.request?.type === "remove_risk" && "Investors stop seeing this risk."}
+              {d.request?.type === "correction" && "The sales record and chart change, and every payout that used this period is settled."}
               {d.request && approvalNeedsStepUp(d.request.type) && " You'll be asked for your authenticator code."}
             </p>
+            {d.request?.type === "correction" &&
+              (d.settlement?.preview ? (
+                <SettlementSummary preview={d.settlement.preview} />
+              ) : d.settlement?.error ? (
+                <FormError>{`The effect didn't load: ${d.settlement.error}`}</FormError>
+              ) : (
+                <p className="text-sm text-ink-500">Working out who was paid too much or too little…</p>
+              ))}
             <Field id="approve-request-reason" label="Note (optional)" hint="Goes in the audit log." error={d.approve.fieldErrors.reason}>
               <TextArea id="approve-request-reason" rows={2} value={d.approve.values.reason} onChange={(e) => d.approve.setValue("reason", e.target.value)} />
             </Field>
