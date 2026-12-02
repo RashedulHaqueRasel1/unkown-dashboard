@@ -184,3 +184,14 @@ Step 9 (checks: permissions, keyboard, speed, security):
   blocks crawlers.
 - Tab bars scroll sideways (`overflow-x-auto`, `whitespace-nowrap` tabs) so
   no page is wider than 360 px.
+
+Admins (A10 to A13, added after step 9):
+
+- **`/admins`** (`admin.manage`) lists admins by status. `useAdmins` holds one
+  set of dialogs for the screen (invite, suspend or let back in, reset
+  two-step sign-in); a row's button only picks whose account. Keep this
+  pattern for row actions: `DataTable` renders each cell twice (table and
+  phone card), so per-row dialogs would repeat field ids.
+- **Reset two-step sign-in** (A13) also works for company users:
+  `components/admins/TeamResets` adds it to the team on `/companies/[id]`.
+- Your own row has no actions; another admin changes your account.

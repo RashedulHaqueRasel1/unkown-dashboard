@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TeamResets } from "@/components/admins/TeamResets";
 import { CompanyAdminActions } from "@/components/companies/CompanyAdminActions";
 import { TeamTable } from "@/components/companies/TeamTable";
 import { FundingActions } from "@/components/treasury/FundingActions";
@@ -105,7 +106,15 @@ async function Company({ user, params }: { user: StaffUser; params: PageProps<"/
         </div>
 
         <Panel title="Team">
-          {team.ok ? <TeamTable members={team.data} /> : <ErrorState title="The team didn't load" message={team.error.message} />}
+          {team.ok ? (
+            can(user, "admin.manage") ? (
+              <TeamResets members={team.data} />
+            ) : (
+              <TeamTable members={team.data} />
+            )
+          ) : (
+            <ErrorState title="The team didn't load" message={team.error.message} />
+          )}
         </Panel>
 
         {can(user, "treasury.read") && <CompanyFunding companyId={c.id} companyName={c.name} canRecord={can(user, "company.funding")} />}
