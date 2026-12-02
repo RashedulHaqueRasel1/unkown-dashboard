@@ -94,3 +94,41 @@ Step 1 (sign-in and the console shell):
   tells the screen when to ask for the code.
 - **Audit log**: `types/audit` and `lib/api/schemas/audit` decode `Actor` and
   `AuditEntry`; the screen comes in step 8.
+
+Step 4 (sales data, unit value, updates, questions):
+
+- **Preview, then save**: `hooks/shared/usePreviewForm` runs an action's
+  `dryRun` first (`check()`), drops the preview when a value changes, and only
+  then lets the form save, asking for a step-up code when needed. Corrections,
+  the formula, candle edits and recalculation use it.
+- **Periods** are UTC: `lib/sales/period.ts` floors, labels and parses them,
+  and decides whether a row is locked (a payout used it) or held (flagged).
+- **Sales panel**: `useSalesData` gives the table its dialogs and one success
+  message; admins act for a company with `?company=` (`Act-As-Company`).
+
+Step 5 (investors, identity checks, act as investor):
+
+- **Investor page** (`/investors/[id]`) has tabs Profile, Identity check,
+  Wallet, Devices, Notes and Activity; opening it is audited by the API
+  (`investor.view`). `/identity-checks/[investorId]` reviews one check and
+  moves on to the next waiting one after a decision.
+- **Reason and code dialogs**: `components/investors/ReasonDialog` takes any
+  `useStepUpForm` with a `reason` and asks for the code only when the API
+  answers `step_up_required`.
+- **Act as investor** (A80) answers a one-time link; the page shows it to
+  click, since a new tab opened after an `await` is blocked by browsers.
+
+Step 6 (deposits, withdrawals, coins and networks):
+
+- **Money screens** live in `components/money`, `hooks/money`, `lib/money`
+  and `types/money`. `/deposits` and `/withdrawals` keep their tabs and the
+  coin, network and date filters in the address (`ListQuery.filters`,
+  `components/tables/ListFilters`); `lib/money/query.ts` turns them into the
+  API's query (`adminStatus`, `reviewStatus`, `stuck=true`).
+- **Withdrawals**: `/withdrawals` shows the waiting ones by default and lets
+  ones without warnings be approved together (A90). `/withdrawals/[id]`
+  approves, rejects or holds, then opens the next waiting one. Approving asks
+  for the amount typed again and a code; each attempt keeps one
+  `Idempotency-Key` through the code step.
+- **Settings** shows each section by permission: Emergency, then Coins and
+  networks (A94, A95).

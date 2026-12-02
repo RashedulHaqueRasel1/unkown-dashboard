@@ -28,5 +28,10 @@ export function useListSearch(pathname: string, query: ListQuery) {
     router.replace(listHref(pathname, query, { sort: sort || null }));
   }
 
-  return { q, setQ, submit, clear, sortBy };
+  /** A screen's own filter (coin, network, a date); "" removes it. */
+  function filterBy(key: string, value: string) {
+    router.replace(listHref(pathname, query, { filters: { ...query.filters, [key]: value } }));
+  }
+
+  return { q, setQ, submit, clear, sortBy, filterBy };
 }

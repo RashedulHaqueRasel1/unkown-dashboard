@@ -4,12 +4,14 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { approveRequest, cancelRequest, closeCampaign, pauseCampaign, rejectRequest, resumeCampaign } from "@/actions/products/campaign";
 import { approveProduct, requestProductChanges } from "@/actions/products/manage";
+import { getCorrectionPreview } from "@/actions/sales/sales";
 import { changeOutcome } from "@/hooks/products/useProductForm";
 import { useDialogForm } from "@/hooks/shared/useForm";
 import { useServerAction } from "@/hooks/shared/useServerAction";
 import { useStepUpForm } from "@/hooks/shared/useStepUpForm";
 import { fromUtcInput } from "@/lib/products/form";
 import type { CampaignChange, ChangeRequest, ProductAdmin } from "@/types/products";
+import type { SettlementPreview } from "@/types/sales";
 
 /**
  * The Campaign tab's actions (flow F6): pause at once, resume and close (a
@@ -43,6 +45,9 @@ export function useRequestDecisions() {
   const router = useRouter();
   const [request, setRequest] = useState<ChangeRequest | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A correction moves money, so the admin sees who was under- or overpaid before approving (A56).
+  const [settlement, setSettlement] = useState<{ requestId: string; preview: SettlementPreview | null; error: string | null } | null>(null);
+  const { run: runPreview, pending: previewing } = useServerAction(getCorrectionPreview);
 
   const approve = useStepUpForm(
     useCallback((v: { reason: string }) => (request ? approveRequest(request.id, { type: request.type, reason: v.reason }) : Promise.resolve(noRequest)), [request]),
@@ -72,12 +77,19 @@ export function useRequestDecisions() {
     approve,
     reject,
     startApprove: useCallback(
-      (r: ChangeRequest) => {
+      async (r: ChangeRequest) => {
         setRequest(r);
         openApprove();
+        if (r.type !== "correction") return setSettlement(null);
+        setSettlement({ requestId: r.id, preview: null, error: null });
+        const res = await runPreview(r.id);
+        setSettlement({ requestId: r.id, preview: res.ok ? res.data : null, error: res.ok ? null : res.error.message });
       },
-      [openApprove],
+      [openApprove, runPreview],
     ),
+    /** The A56 preview for the correction being approved. */
+    settlement: settlement && request && settlement.requestId === request.id ? settlement : null,
+    previewing,
     startReject: useCallback(
       (r: ChangeRequest) => {
         setRequest(r);

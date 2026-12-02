@@ -14,16 +14,16 @@
 
 ## Progress
 
-শেষ update: ১ ডিসেম্বর ২০২৬। Step 1 থেকে 3-এর frontend বানানো হয়েছে, mock API দিয়ে browser-এ যাচাই করা; আসল staff API-র সাথে মেলানো বাকি।
+শেষ update: ২ ডিসেম্বর ২০২৬। Step 1 থেকে 6-এর frontend বানানো হয়েছে, mock API দিয়ে browser-এ যাচাই করা; আসল staff API-র সাথে মেলানো বাকি।
 
 | Step | অবস্থা | কী করা যাবে | Backend file |
 | --- | --- | --- | --- |
 | 1. Repo, login আর shell | 🟨 Frontend done (2 Dec 2026); waiting for the staff API to check against | Admin আর company login, 2-step code, role অনুযায়ী menu, audit log-এর ভিত্তি | [01-auth-roles-audit.md](backend-docs/01-auth-roles-audit.md) |
 | 2. Company আর আবেদন | 🟨 Frontend done (1 Dec 2026); waiting for the staff API to check against | আবেদন দেখা ও approve, company তৈরি, invite, team | [02-companies.md](backend-docs/02-companies.md) |
 | 3. Product আর campaign | 🟨 Frontend done (1 Dec 2026); waiting for the staff API. Investor app-এ `paused` দেখানো, product Preview বাকি | Product বানানো, অনুমোদন, প্রকাশ, campaign on/off অনুমোদনসহ, kill switch | [03-products-campaigns.md](backend-docs/03-products-campaigns.md) |
-| 4. Sales data, update, প্রশ্নোত্তর | ⬜ বাকি | Sales আর unit value-র data বসানো (form ও CSV), correction, update লেখা, প্রশ্নের উত্তর | [04-sales-content.md](backend-docs/04-sales-content.md) |
-| 5. Investor আর KYC | ⬜ বাকি | Investor খোঁজা, profile, account আটকানো, KYC approve বা reject, investor-এর হয়ে investor app-এর সব কাজ ("Act as investor") | [05-investors-kyc.md](backend-docs/05-investors-kyc.md) |
-| 6. Wallet চালানো | ⬜ বাকি | Deposit দেখা ও মেলানো, withdrawal approve বা reject, coin/network on/off, balance ঠিক করা | [06-wallet-ops.md](backend-docs/06-wallet-ops.md) |
+| 4. Sales data, update, প্রশ্নোত্তর | 🟨 Frontend done (2 Dec 2026); waiting for the staff API. Investor app-এ edit করা উত্তরে "Edited" দেখানো বাকি | Sales আর unit value-র data বসানো (form ও CSV), correction, update লেখা, প্রশ্নের উত্তর | [04-sales-content.md](backend-docs/04-sales-content.md) |
+| 5. Investor আর KYC | 🟨 Frontend done (2 Dec 2026); waiting for the staff API. Investor app-এর act-as (লাল bar, admin-এর code) বাকি; Investments tab Step 7-এ | Investor খোঁজা, profile, account আটকানো, KYC approve বা reject, investor-এর হয়ে investor app-এর সব কাজ ("Act as investor") | [05-investors-kyc.md](backend-docs/05-investors-kyc.md) |
+| 6. Wallet চালানো | 🟨 Frontend done (2 Dec 2026); waiting for the staff API. Address-এর ২৪ ঘণ্টার অপেক্ষা তোলা (A96) বাকি: investor-এর address-এর তালিকার admin endpoint docs-এ নেই। Investor app-এর লেখা (withdraw-এর সময়, network fee) বাকি | Deposit দেখা ও মেলানো, withdrawal approve বা reject, coin/network on/off, balance ঠিক করা | [06-wallet-ops.md](backend-docs/06-wallet-ops.md) |
 | 7. Investment, payout আর টাকার হিসাব | ⬜ বাকি | সব investment, আটকে থাকা "Calculating", হাতে payout, testing control, reserve fund, company-কে পাঠানো ও company থেকে পাওয়া টাকা, ledger | [07-investments-payouts.md](backend-docs/07-investments-payouts.md), [09-money-flow.md](backend-docs/09-money-flow.md) |
 | 8. Setting, বার্তা, dashboard | ⬜ বাকি | Fee, limit, investor-দের বার্তা, dashboard-এর সংখ্যা, audit log screen | [08-settings-dashboard.md](backend-docs/08-settings-dashboard.md) |
 | 9. গতি, accessibility আর নিরাপত্তা যাচাই | ⬜ বাকি | সব screen-এর চূড়ান্ত যাচাই, permission-এর পরীক্ষা | — |
@@ -37,6 +37,25 @@
   - Draft-এ company-র প্রস্তাবিত target আর তারিখ ফেরত আসে `proposedCampaign` field-এ (না এলে খালি ধরা হয়)।
   - Admin একটা product পড়ে `GET /company/products/{id}` আর `Act-As-Company` header দিয়ে; `GET /admin/products/{id}` হলে সহজ হয়।
   - A34 আর A45 খালি array বা page, দুইভাবেই এলে পড়া যায়।
+- Step 5-এ backend docs-এ যা নেই, frontend যা ধরে নিয়েছে:
+  - A67-এর `kycStatus` আর `country` filter এখনো screen-এ নেই; শুধু account-এর অবস্থা, খোঁজা আর sort। Waiting KYC-র জন্য Identity checks queue আছে।
+  - Freeze, unfreeze, close, 2-step reset আর KYC revoke-এ step-up চাওয়া হয় (docs-এ শুধু A80 আর A93-এ "Step-up: yes")। API না চাইলে code চাওয়াও হয় না।
+  - Activity tab A14 পড়ে `entityType=investor&entityId=` দিয়ে।
+  - A73 আর A74 খালি array বা page, দুইভাবেই এলে পড়া যায়; A75-এ `waitingHours` না এলে 0 ধরা হয়।
+- Step 6-এ backend docs-এ যা নেই, frontend যা ধরে নিয়েছে:
+  - A83 আর A87-এর `from` আর `to` পুরো UTC দিন হিসেবে যায়: `from` দিনের শুরু (`T00:00:00Z`), `to` দিনের শেষ (`T23:59:59Z`)। Investor-এর Wallet tab `investorId` আর `limit=10` দিয়ে পড়ে, সব অবস্থার।
+  - A90-এর batch approve-এ শুধু সতর্কতা ছাড়া (কোনো `flags` নেই) withdrawal বাছাই করা যায়; API শুধু `alert` আটকায়, plan সব সতর্কতাকেই আলাদা দেখতে বলে।
+  - Withdrawal approve-এ (একটা বা একসাথে কয়েকটা) পরিমাণ আবার টাইপ করতে হয় (section 10, স্তর ৩)। এটা শুধু screen-এ যাচাই হয়, API-তে যায় না।
+  - A91 (reject) আর A92 (hold) কোনো code চায় না; reject-এ `Idempotency-Key` যায়। A95-এ সবসময় step-up token থাকলে পাঠানো হয়, API শুধু বন্ধ করার সময় চায়।
+  - A95-এ বদলানো যায়: deposit আর withdrawal খোলা কিনা, সবচেয়ে কম deposit আর withdrawal, network fee, সাধারণত কত মিনিট। `confirmationsRequired` আর `sortOrder` শুধু দেখা যায়।
+  - A94 খালি array বা page, দুইভাবেই এলে পড়া যায়, `sortOrder` ধরে সাজানো।
+  - A96-এর জন্য investor-এর withdrawal address-এর তালিকা দরকার (যেমন `GET /admin/investors/{id}/addresses`), যা docs-এ নেই। তাই এটা এখনো বানানো হয়নি।
+- Step 4-এ backend docs-এ যা নেই, frontend যা ধরে নিয়েছে:
+  - A61 আর A62-এর `dryRun` উত্তর `{ preview, candles }` আকারে, অথবা শুধু settlement preview (তখন candle খালি ধরা হয়)।
+  - A55-এ admin-এর সরাসরি correction-এর উত্তরে বদলানো sales row আসে (না এলে শুধু page refresh হয়)। A62-এর আসল উত্তর পড়া হয় না, শুধু refresh।
+  - A60-এর candle-এ `source` আর `usedInPayouts` না এলে `formula` আর `false` ধরা হয়।
+  - A66-এ উত্তর লুকাতে question-এর id দেওয়া হয় (`/admin/content/answer/{questionId}/hide`), কারণ উত্তরের আলাদা id docs-এ নেই।
+  - A64-এ `productName`, উত্তরের `by` আর `hidden` না এলেও চলে; product-এর নাম company-র product list থেকে ভরা হয়।
 
 ---
 

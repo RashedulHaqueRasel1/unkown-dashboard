@@ -3,12 +3,13 @@ import { confirmStepUp } from "@/actions/auth/step-up";
 import { uploadFile } from "@/actions/company/profile";
 import { approveRequest, cancelRequest, closeCampaign, pauseCampaign, rejectRequest, requestChange, resumeCampaign } from "@/actions/products/campaign";
 import { approveProduct, createProduct, requestProductChanges, saveProduct, submitProduct, withdrawProduct } from "@/actions/products/manage";
+import { getCorrectionPreview } from "@/actions/sales/sales";
 import { updateEmergency } from "@/actions/settings/emergency";
 import { useCampaign, useProductReview, useRequestDecisions } from "@/hooks/products/useCampaign";
 import { changeOutcome, useNewProduct, useProductForm, useRiskRemoval } from "@/hooks/products/useProductForm";
 import { useEmergency } from "@/hooks/settings/useEmergency";
 import { useStepUpForm } from "@/hooks/shared/useStepUpForm";
-import { makeApiError, makeDraftProduct, makeEmergency, makeProduct, makeRequest, makeStoredFile } from "@/test/factories";
+import { makeApiError, makeDraftProduct, makeEmergency, makeProduct, makeRequest, makeSettlement, makeStoredFile } from "@/test/factories";
 import { act, renderHook } from "@/test/render-hook";
 
 jest.mock("@/actions/products/manage", () => ({
@@ -31,6 +32,7 @@ jest.mock("@/actions/products/campaign", () => ({
 jest.mock("@/actions/company/profile", () => ({ uploadFile: jest.fn(), updateProfile: jest.fn() }));
 jest.mock("@/actions/auth/step-up", () => ({ confirmStepUp: jest.fn() }));
 jest.mock("@/actions/settings/emergency", () => ({ updateEmergency: jest.fn() }));
+jest.mock("@/actions/sales/sales", () => ({ getCorrectionPreview: jest.fn() }));
 
 const router = { refresh: jest.fn(), push: jest.fn(), replace: jest.fn() };
 jest.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -255,16 +257,31 @@ describe("useStepUpForm", () => {
 });
 
 describe("useRequestDecisions", () => {
+  it("shows an admin what approving a correction would do, or why it can't", async () => {
+    jest.mocked(getCorrectionPreview).mockResolvedValueOnce(ok(makeSettlement()));
+    const { result } = renderHook(() => useRequestDecisions());
+    await act(() => result.current.startApprove(makeRequest({ id: "req_9", type: "correction" })));
+    expect(getCorrectionPreview).toHaveBeenCalledWith("req_9");
+    expect(result.current.settlement).toMatchObject({ requestId: "req_9", preview: { investmentsAffected: 96 }, error: null });
+
+    jest.mocked(getCorrectionPreview).mockResolvedValueOnce({ ok: false, error: makeApiError({ message: "Down." }) });
+    await act(() => result.current.startApprove(makeRequest({ id: "req_10", type: "correction" })));
+    expect(result.current.settlement).toMatchObject({ preview: null, error: "Down." });
+
+    await act(() => result.current.startApprove(makeRequest()));
+    expect(result.current.settlement).toBeNull();
+  });
+
   it("approves with a code only for terms and closing, and rejects with a reason", async () => {
     jest.mocked(approveRequest).mockResolvedValue(ok(makeRequest({ status: "approved" })));
     const { result } = renderHook(() => useRequestDecisions());
 
-    act(() => result.current.startApprove(makeRequest()));
+    await act(() => result.current.startApprove(makeRequest()));
     await act(() => result.current.approve.submit());
     expect(approveRequest).toHaveBeenCalledWith("req_5", { type: "resume", reason: "" });
 
     jest.mocked(approveRequest).mockResolvedValueOnce(stepUpRequired);
-    act(() => result.current.startApprove(makeRequest({ type: "close" })));
+    await act(() => result.current.startApprove(makeRequest({ type: "close" })));
     await act(() => result.current.approve.submit());
     expect(result.current.approve.askingCode).toBe(true);
 

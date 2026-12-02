@@ -82,6 +82,10 @@ const FIELD_LABELS: Record<string, string> = {
   "campaign.targetCapCents": "Target",
   "campaign.startsAt": "Opens",
   "campaign.endsAt": "Closes",
+  period: "Period",
+  unitsSold: "Units sold",
+  revenueCents: "Revenue",
+  profitCents: "Profit",
 };
 
 export const fieldLabel = (path: string | null) => (path === null ? "Whole product" : (FIELD_LABELS[path] ?? humanize(path.split(".").pop())));
@@ -94,7 +98,7 @@ export function formatFieldValue(path: string, value: unknown): string {
     if (path.endsWith("Percent")) return `${value}%`;
     return formatNumber(value);
   }
-  if (typeof value === "string" && (path.endsWith("At") || path.endsWith("Date"))) return Number.isNaN(Date.parse(value)) ? value : formatUtc(value);
+  if (typeof value === "string" && (path.endsWith("At") || path.endsWith("Date") || path === "period")) return Number.isNaN(Date.parse(value)) ? value : formatUtc(value);
   if (Array.isArray(value)) return value.map((v) => (typeof v === "string" ? humanize(v) : JSON.stringify(v))).join(", ");
   if (typeof value === "string") return value;
   return JSON.stringify(value);

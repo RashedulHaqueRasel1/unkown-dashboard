@@ -157,6 +157,14 @@ describe("useListSearch", () => {
     expect(router.replace).toHaveBeenLastCalledWith("/applications?status=received&q=sun");
   });
 
+  it("puts a screen filter in the address, and takes it out again", () => {
+    const { result } = renderHook(() => useListSearch("/deposits", { ...query, filters: { asset: "USDT" } }));
+    act(() => result.current.filterBy("network", "TRC20"));
+    expect(router.replace).toHaveBeenLastCalledWith("/deposits?status=received&q=sun&asset=USDT&network=TRC20");
+    act(() => result.current.filterBy("asset", ""));
+    expect(router.replace).toHaveBeenLastCalledWith("/deposits?status=received&q=sun");
+  });
+
   it("starts empty without a search", () => {
     const { result } = renderHook(() => useListSearch("/companies", { ...query, q: null }));
     expect(result.current.q).toBe("");
