@@ -60,6 +60,8 @@ export function ListToolbar({
           <input
             id="list-search"
             type="search"
+            data-shortcut="search"
+            aria-keyshortcuts="/"
             value={search.q}
             onChange={(e) => search.setQ(e.target.value)}
             placeholder={searchLabel}

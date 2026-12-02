@@ -35,3 +35,24 @@ export type NetworkSetting = {
 
 /** A95. Only the fields that changed. */
 export type NetworkChanges = Partial<Pick<NetworkSetting, "depositsOpen" | "withdrawalsOpen" | "minDepositCents" | "minWithdrawalCents" | "networkFeeCents" | "typicalMinutes">>;
+
+/** A108. The two fee rates, as percentages (2.5 is 2.5%), and when they start. */
+export type FeeRates = { transactionFeePercent: number; withdrawalFeePercent: number; effectiveFrom: string };
+
+/** A past or current fee change, with who made it and why. */
+export type FeeChange = FeeRates & { setBy: Actor | null; reason: string | null };
+
+/** A108. The rates now, a change waiting for its start, and every change so far. */
+export type FeeSettings = { current: FeeRates; scheduled: FeeRates | null; history: FeeChange[] };
+
+/** A109. Platform rules: each one applies to what starts after the change. */
+export type RuleSettings = {
+  cancelWindowMinutes: number;
+  addressCoolingOffHours: number;
+  dataLateAfterMinutes: number;
+  unusualValueFactor: number;
+  companyPaymentDueDays: number;
+  reserveAlertBelowCents: number;
+};
+
+export type RuleKey = keyof RuleSettings;

@@ -1,46 +1,75 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Attention, CompanyProducts, LiveCampaigns, Stat, Stats, ToDoList, Waiting } from "@/components/dashboard/Overview";
 import { ConsolePage, PageTitle } from "@/components/shell/ConsoleShell";
 import { SignedIn, type SignedInConsole } from "@/components/shell/SignedIn";
-import { EmptyState, ErrorState, Icon, Panel, StatusBadge } from "@/components/ui";
+import { EmptyState, ErrorState, Icon, Notice, Panel, StatusBadge } from "@/components/ui";
 import { getCompanyProfile, getTeam } from "@/lib/api/company-data";
+import { getAdminDashboard, getCompanyDashboard } from "@/lib/api/dashboard-data";
 import { seesCompany } from "@/lib/auth/require-staff";
 import { setupChecklist } from "@/lib/companies/profile";
-import { isCompanyOwner } from "@/lib/permissions";
+import { can, isCompanyOwner } from "@/lib/permissions";
 import { cn } from "@/lib/utils/cn";
+import { requestTime } from "@/lib/utils/clock";
+import { formatCents, formatNumber } from "@/lib/utils/format";
+import type { StaffUser } from "@/types/auth";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 /**
- * The first screen after sign-in, for both roles. The figures (plan, section
- * 6: "Waiting for you", "Needs attention", the company's "To do") come with
- * the dashboard endpoints in a later step; until then it shows no numbers
- * rather than made-up ones. A new company's owner sees the first steps
- * (flow F3).
+ * The first screen after sign-in, for both roles (plan section 6). An admin
+ * sees what waits for them, the platform's figures, what needs attention and
+ * the live campaigns (A112). A company sees its "To do", its totals and its
+ * products (A114); a new company's owner also sees the first steps (flow F3).
  */
 export default function DashboardPage() {
-  return <SignedIn>{(c) => (seesCompany(c.user, c.actingAs) ? <CompanyDashboard console={c} /> : <AdminDashboard name={c.user.name} />)}</SignedIn>;
+  return <SignedIn>{(c) => (seesCompany(c.user, c.actingAs) ? <CompanyDashboard console={c} /> : <AdminDashboard user={c.user} />)}</SignedIn>;
 }
 
 const firstName = (name: string) => name.split(" ")[0];
 
-function AdminDashboard({ name }: { name: string }) {
+async function AdminDashboard({ user }: { user: StaffUser }) {
+  if (!can(user, "dashboard.read")) {
+    return (
+      <ConsolePage>
+        <PageTitle>Dashboard</PageTitle>
+        <p className="mt-1 text-[15px] text-ink-500">Signed in as {firstName(user.name)}.</p>
+        <div className="mt-8 rounded-2xl border border-ink-900/10">
+          <EmptyState icon="inbox" title="Nothing to show here">
+            Open a screen from the menu.
+          </EmptyState>
+        </div>
+      </ConsolePage>
+    );
+  }
+
+  const [res, now] = await Promise.all([getAdminDashboard(), requestTime()]);
   return (
     <ConsolePage>
       <PageTitle>Dashboard</PageTitle>
-      <p className="mt-1 text-[15px] text-ink-500">Signed in as {firstName(name)}.</p>
-      <div className="mt-8 rounded-2xl border border-ink-900/10">
-        <EmptyState icon="inbox" title="Nothing to show yet">
-          Work waiting for you and the platform&apos;s figures will appear here.
-        </EmptyState>
-      </div>
+      <p className="mt-1 text-[15px] text-ink-500">Signed in as {firstName(user.name)}. &ldquo;Today&rdquo; is the UTC day; figures can be a minute old.</p>
+      {res.ok ? (
+        <div className="mt-6 flex flex-col gap-6">
+          <Waiting data={res.data} />
+          <Stats>
+            <Stat label="Invested now" value={formatCents(res.data.investedNowCents)} />
+            <Stat label="Investors" value={formatNumber(res.data.investorCount)} />
+            <Stat label="Deposits today" value={formatCents(res.data.todayDepositsCents)} />
+            <Stat label="Withdrawals today" value={formatCents(res.data.todayWithdrawalsCents)} />
+          </Stats>
+          <Attention data={res.data} now={now} />
+          <LiveCampaigns rows={res.data.liveCampaigns} />
+        </div>
+      ) : (
+        <ErrorState className="mt-6" title="The dashboard didn't load" message={res.error.message} />
+      )}
     </ConsolePage>
   );
 }
 
 async function CompanyDashboard({ console: { user, actingAs } }: { console: SignedInConsole }) {
   const showSetup = isCompanyOwner(user) || actingAs !== null;
-  const [profile, team] = showSetup ? await Promise.all([getCompanyProfile(), getTeam()]) : [null, null];
+  const [res, profile, team] = await Promise.all([getCompanyDashboard(), showSetup ? getCompanyProfile() : null, showSetup ? getTeam() : null]);
   const companyName = actingAs?.name ?? user.company?.name ?? "your company";
 
   return (
@@ -50,14 +79,26 @@ async function CompanyDashboard({ console: { user, actingAs } }: { console: Sign
         {actingAs ? `Viewing as ${companyName}.` : `Signed in as ${firstName(user.name)} for ${companyName}.`}
       </p>
 
-      {profile && !profile.ok && <ErrorState className="mt-6" title="Your company didn't load" message={profile.error.message} />}
+      {profile && !profile.ok && (
+        <div className="mt-6">
+          <Notice tone="caution">Your first steps didn&apos;t load: {profile.error.message}</Notice>
+        </div>
+      )}
       {profile?.ok && team?.ok && <SetupSteps steps={setupChecklist(profile.data, team.data.length)} />}
 
-      <div className="mt-8 rounded-2xl border border-ink-900/10">
-        <EmptyState icon="inbox" title="Nothing to do yet">
-          Your products, sales data and questions waiting for an answer will appear here.
-        </EmptyState>
-      </div>
+      {res.ok ? (
+        <div className="mt-6 flex flex-col gap-6">
+          <ToDoList data={res.data} />
+          <Stats>
+            <Stat label="Raised" value={formatCents(res.data.raisedCents)} hint="In your products' campaigns." />
+            <Stat label="Investors" value={formatNumber(res.data.investorCount)} />
+            <Stat label="Paid to investors" value={formatCents(res.data.paidToInvestorsCents)} hint="All time." />
+          </Stats>
+          <CompanyProducts rows={res.data.products} />
+        </div>
+      ) : (
+        <ErrorState className="mt-6" title="The dashboard didn't load" message={res.error.message} />
+      )}
     </ConsolePage>
   );
 }

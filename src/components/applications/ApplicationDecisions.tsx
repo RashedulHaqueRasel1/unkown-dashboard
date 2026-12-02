@@ -17,11 +17,13 @@ export function ApplicationDecisions({ application }: { application: Application
   return (
     <Panel title="Your decision">
       <div className="flex flex-wrap gap-2">
-        <Button tone="primary" onClick={approve.open}>
+        <Button tone="primary" onClick={approve.open} data-shortcut="approve" aria-keyshortcuts="a">
           Approve and invite the owner
         </Button>
         <Button onClick={askInfo.open}>Ask for more information</Button>
-        <Button onClick={reject.open}>Reject</Button>
+        <Button onClick={reject.open} data-shortcut="reject" aria-keyshortcuts="r">
+          Reject
+        </Button>
         {application.duplicates.length > 0 && <Button onClick={duplicate.open}>Close as a duplicate</Button>}
       </div>
 

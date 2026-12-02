@@ -14,7 +14,7 @@
 
 ## Progress
 
-শেষ update: ২ ডিসেম্বর ২০২৬। Step 1 থেকে 6-এর frontend বানানো হয়েছে, mock API দিয়ে browser-এ যাচাই করা; আসল staff API-র সাথে মেলানো বাকি।
+শেষ update: ৩ ডিসেম্বর ২০২৬। Step 1 থেকে 8-এর frontend বানানো হয়েছে, mock API দিয়ে browser-এ যাচাই করা; Step 9-এর যাচাই হয়ে গেছে। আসল staff API-র সাথে মেলানো বাকি।
 
 | Step | অবস্থা | কী করা যাবে | Backend file |
 | --- | --- | --- | --- |
@@ -22,11 +22,11 @@
 | 2. Company আর আবেদন | 🟨 Frontend done (1 Dec 2026); waiting for the staff API to check against | আবেদন দেখা ও approve, company তৈরি, invite, team | [02-companies.md](backend-docs/02-companies.md) |
 | 3. Product আর campaign | 🟨 Frontend done (1 Dec 2026); waiting for the staff API. Investor app-এ `paused` দেখানো, product Preview বাকি | Product বানানো, অনুমোদন, প্রকাশ, campaign on/off অনুমোদনসহ, kill switch | [03-products-campaigns.md](backend-docs/03-products-campaigns.md) |
 | 4. Sales data, update, প্রশ্নোত্তর | 🟨 Frontend done (2 Dec 2026); waiting for the staff API. Investor app-এ edit করা উত্তরে "Edited" দেখানো বাকি | Sales আর unit value-র data বসানো (form ও CSV), correction, update লেখা, প্রশ্নের উত্তর | [04-sales-content.md](backend-docs/04-sales-content.md) |
-| 5. Investor আর KYC | 🟨 Frontend done (2 Dec 2026); waiting for the staff API. Investor app-এর act-as (লাল bar, admin-এর code) বাকি; Investments tab Step 7-এ | Investor খোঁজা, profile, account আটকানো, KYC approve বা reject, investor-এর হয়ে investor app-এর সব কাজ ("Act as investor") | [05-investors-kyc.md](backend-docs/05-investors-kyc.md) |
+| 5. Investor আর KYC | 🟨 Frontend done (2 Dec 2026); waiting for the staff API. Investor app-এর act-as (লাল bar, admin-এর code) বাকি। Investments tab Step 7-এ যোগ হয়েছে | Investor খোঁজা, profile, account আটকানো, KYC approve বা reject, investor-এর হয়ে investor app-এর সব কাজ ("Act as investor") | [05-investors-kyc.md](backend-docs/05-investors-kyc.md) |
 | 6. Wallet চালানো | 🟨 Frontend done (2 Dec 2026); waiting for the staff API. Address-এর ২৪ ঘণ্টার অপেক্ষা তোলা (A96) বাকি: investor-এর address-এর তালিকার admin endpoint docs-এ নেই। Investor app-এর লেখা (withdraw-এর সময়, network fee) বাকি | Deposit দেখা ও মেলানো, withdrawal approve বা reject, coin/network on/off, balance ঠিক করা | [06-wallet-ops.md](backend-docs/06-wallet-ops.md) |
-| 7. Investment, payout আর টাকার হিসাব | ⬜ বাকি | সব investment, আটকে থাকা "Calculating", হাতে payout, testing control, reserve fund, company-কে পাঠানো ও company থেকে পাওয়া টাকা, ledger | [07-investments-payouts.md](backend-docs/07-investments-payouts.md), [09-money-flow.md](backend-docs/09-money-flow.md) |
-| 8. Setting, বার্তা, dashboard | ⬜ বাকি | Fee, limit, investor-দের বার্তা, dashboard-এর সংখ্যা, audit log screen | [08-settings-dashboard.md](backend-docs/08-settings-dashboard.md) |
-| 9. গতি, accessibility আর নিরাপত্তা যাচাই | ⬜ বাকি | সব screen-এর চূড়ান্ত যাচাই, permission-এর পরীক্ষা | — |
+| 7. Investment, payout আর টাকার হিসাব | 🟨 Frontend done (3 Dec 2026); waiting for the staff API to check against | সব investment, আটকে থাকা "Calculating", হাতে payout, testing control, reserve fund, company-কে পাঠানো ও company থেকে পাওয়া টাকা, ledger | [07-investments-payouts.md](backend-docs/07-investments-payouts.md), [09-money-flow.md](backend-docs/09-money-flow.md) |
+| 8. Setting, বার্তা, dashboard | 🟨 Frontend done (3 Dec 2026); waiting for the staff API. Admins screen (A10 থেকে A13) কোনো step-এ নেই, এখনো বানানো হয়নি | Fee, limit, investor-দের বার্তা, dashboard-এর সংখ্যা, audit log screen | [08-settings-dashboard.md](backend-docs/08-settings-dashboard.md) |
+| 9. গতি, accessibility আর নিরাপত্তা যাচাই | 🟨 Frontend-এ যাচাই হয়েছে (3 Dec 2026), mock API দিয়ে। আসল API আর network-এ গতি আবার মাপতে হবে | সব screen-এর চূড়ান্ত যাচাই, permission-এর পরীক্ষা | — |
 
 প্রতিটা step-এ admin আর company, দুই দিকের screen একসাথে বানানো হবে (যেখানে company-র কিছু করার আছে)। আলাদা "company portal step" নেই। কারণ section 1-এর নিয়ম ২: একই কাজ, একই screen।
 
@@ -50,6 +50,34 @@
   - A95-এ বদলানো যায়: deposit আর withdrawal খোলা কিনা, সবচেয়ে কম deposit আর withdrawal, network fee, সাধারণত কত মিনিট। `confirmationsRequired` আর `sortOrder` শুধু দেখা যায়।
   - A94 খালি array বা page, দুইভাবেই এলে পড়া যায়, `sortOrder` ধরে সাজানো।
   - A96-এর জন্য investor-এর withdrawal address-এর তালিকা দরকার (যেমন `GET /admin/investors/{id}/addresses`), যা docs-এ নেই। তাই এটা এখনো বানানো হয়নি।
+- Step 7-এ backend docs-এ যা নেই, frontend যা ধরে নিয়েছে:
+  - A100-এর `dryRun` উত্তর সরাসরি calculation, অথবা `{ calculation }` আকারে। Preview-তে প্রতিটা সংখ্যা থাকতে হয়। Low risk-এ payout বিনিয়োগের চেয়ে কম হলে, বা payout ≠ বিনিয়োগ + লাভ − fee হলে confirm বন্ধ থাকে।
+  - A101 (cancel) `Idempotency-Key` ছাড়া যায়; A102 (auto-renew) step-up ছাড়া যায়, API চাইলে code চাওয়া হয়।
+  - Test control (A103 থেকে A107)-এর উত্তর পড়া হয় না, শুধু page refresh।
+  - A121 আর A122-এর তারিখ বেছে নেওয়া দিনের UTC মধ্যরাত (`T00:00:00Z`) হিসেবে যায়। A122-এ কারণ ঐচ্ছিক।
+  - A123 (reverse) `Idempotency-Key` ছাড়া যায়।
+  - Investor-এর Investments tab A97 পড়ে `investorId` আর `limit=25` দিয়ে। Product, company আর investor filter address থেকে নেওয়া হয়, screen-এ বাছার জায়গা নেই।
+  - A99 cursor দিয়ে page করা হয়।
+  - অজানা investment status "Calculating" হিসেবে, অজানা stuck কারণ "error" হিসেবে পড়া হয়। A115-এ `checks` না এলে "এখনো যাচাই হয়নি" দেখায়।
+  - Company funding-এর product তালিকা A39 থেকে `companyId` দিয়ে আসে।
+  - A115-এর product-এ `companyId` নেই, তাই Treasury-র product সারি product ধরে filter করা Investments-এ নিয়ে যায়।
+- Step 8-এ backend docs-এ যা নেই, frontend যা ধরে নিয়েছে:
+  - Inbox item-এর `link`, `dataLate` আর `liveCampaigns`-এ `companyId` থাকলে product-এর page খোলে (`?company=`); না থাকলে তালিকার page খোলে (Products, Campaigns)।
+  - Menu-র Inbox-এর সংখ্যা `GET /admin/inbox?limit=1` থেকে নেওয়া `counts.all`, প্রতি ৩০ সেকেন্ডে, tab দেখা গেলে। "Mark as seen"-এর পর সাথে সাথে আবার পড়া হয়।
+  - Inbox-এ অজানা `type`-এর item বাদ পড়ে; অজানা `level` "normal" ধরা হয়। Inbox side panel না খুলে আগের screen-গুলো খোলে (KYC আর withdrawal পরেরটায় চলে যায়)।
+  - Audit log-এর "What" filter `action=<area>.` হিসেবে যায় (action-এর শুরু মেলানো)। Area, entity type আর actor kind-এর তালিকা docs থেকে আন্দাজ করা।
+  - A15 (company-র Activity) A14-এর মতো একই query নেয় বলে ধরা হয়েছে।
+  - CSV export (rule S14) app-এর `/audit-log/export` আর `/activity/export` route দিয়ে যায়, যাতে cookie আর filter সাথে যায়; `format=csv`, cursor আর limit ছাড়া।
+  - A111 (বার্তা পাঠানো)-তে `Idempotency-Key` যায়; product-এর link A39-এর `slug` দিয়ে যায়। আগে `dryRun` দিয়ে কতজন পাবে দেখানো হয়।
+  - A108-এ নতুন fee শুরু হয় এখনই, অথবা পরের কোনো দিনের ০০:০০ UTC-তে।
+  - A109-এর সীমা (সবচেয়ে কম আর বেশি) শুধু screen-এ যাচাই হয়।
+- Step 9-এর যাচাই (৩ ডিসেম্বর ২০২৬):
+  - **Permission:** company portal-এ admin-এর ২৫টা route (তালিকা, detail আর CSV export) proxy থেকেই আসল 404 দেয়, session ছাড়াও। Admin portal-এ company-র নিজের section (Team, Profile, Updates, Questions, Requests, Funding, Activity) act-as ছাড়া আসল 404। প্রতিটা page নিজেও `SignedIn` দিয়ে যাচাই করে।
+  - **গতি:** production build-এ প্রতিটা route-এর JavaScript (gzip, framework সহ, সর্বোচ্চ হিসাব) ২০০ kB-এর কম; সবচেয়ে বড় product page (sales chart সহ) ১৮৯ kB। Mock API দিয়ে প্রথম screen ০.২ সেকেন্ডের মধ্যে load হয়; আসল API-র সময় যোগ হবে।
+  - **Keyboard (section 7, নিয়ম ৫):** `/` search-এ যায়, `j`/`k` দিয়ে Inbox আর table-এর সারিতে উপর-নিচ, `a`/`r` screen-এর একমাত্র Approve বা Reject চাপে (confirm dialog তবু খোলে)। লেখার ঘরে বা dialog খোলা থাকলে কাজ করে না। Application, KYC আর withdrawal-এর page-এ `a`/`r` আছে।
+  - **Accessibility:** প্রতিটা dialog-এর title-এর আলাদা id (একই page-এ কয়েকটা dialog থাকলেও screen reader ঠিক নাম পড়ে)। "Skip to content" `main`-এ focus নেয়। ৩৬০ px-এ কোনো page পাশে scroll হয় না (product page-এর tab ঠিক করা হয়েছে)।
+  - **নিরাপত্তা:** প্রতিটা উত্তরে `Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: same-origin`, `X-Robots-Tag: noindex`; production-এ HSTS; `X-Powered-By` নেই; `robots.txt` সব বন্ধ রাখে।
+  - **বাকি:** পুরো CSP (script-এর nonce সহ) এখনো নেই, শুধু frame আর form-এর নিয়ম। Company member (owner না) role mock-এ নেই, তাই শুধু test দিয়ে যাচাই। Admins screen (A10 থেকে A13) এখনো বানানো হয়নি, menu-র link 404-এ যায়।
 - Step 4-এ backend docs-এ যা নেই, frontend যা ধরে নিয়েছে:
   - A61 আর A62-এর `dryRun` উত্তর `{ preview, candles }` আকারে, অথবা শুধু settlement preview (তখন candle খালি ধরা হয়)।
   - A55-এ admin-এর সরাসরি correction-এর উত্তরে বদলানো sales row আসে (না এলে শুধু page refresh হয়)। A62-এর আসল উত্তর পড়া হয় না, শুধু refresh।

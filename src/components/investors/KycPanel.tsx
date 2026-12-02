@@ -53,10 +53,10 @@ export function KycPanel({
         )}
         {canDecide && r.status === "pending" && (
           <span className="ml-auto flex flex-wrap gap-2">
-            <Button tone="primary" onClick={d.approve.open}>
+            <Button tone="primary" onClick={d.approve.open} data-shortcut="approve" aria-keyshortcuts="a">
               Approve identity check
             </Button>
-            <Button tone="danger" onClick={reject.open}>
+            <Button tone="danger" onClick={reject.open} data-shortcut="reject" aria-keyshortcuts="r">
               Reject identity check
             </Button>
           </span>

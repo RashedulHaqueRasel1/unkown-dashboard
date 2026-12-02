@@ -132,3 +132,55 @@ Step 6 (deposits, withdrawals, coins and networks):
   `Idempotency-Key` through the code step.
 - **Settings** shows each section by permission: Emergency, then Coins and
   networks (A94, A95).
+
+Step 7 (investments, payouts, test controls, treasury, company funding):
+
+- **Folders**: `investments` (list, detail, payouts, test controls) and
+  `treasury` (reserve, ledger, company funding) across `actions/`,
+  `components/`, `hooks/`, `lib/` and `types/`. Investment reads are in
+  `lib/api/investment-data.ts`, treasury reads in `lib/api/treasury-data.ts`.
+- **Payout by hand** (A100): `useInvestmentActions` runs the `dryRun` through
+  `usePreviewForm`; `previewProblem` (`lib/investments/form.ts`) blocks the
+  confirm when the Low risk floor is broken or the figures don't add up.
+- **Test controls** show only when `showsTestControls(user)` (test
+  environment plus `test.controls`). `components/investments/TestControls`
+  takes a `TestTarget` (investment, investor or product) and shows the
+  buttons that fit it.
+- **Code-step parts** (`CodeStep`, `CodeStepFields`, `Previewed`,
+  `PreviewActions`) live in `components/shared/StepUpParts`, shared by sales
+  and investments.
+- **Company funding**: admins see it on `/companies/[id]` (record sent and
+  received, A121, A122); the owner sees their own on `/funding` (A124).
+  Ledger entries made by hand can be reversed from Treasury (A123).
+
+Step 8 (settings, messages, dashboards, inbox, audit log):
+
+- **Folders**: `dashboard` (both dashboards and the inbox), `messages` and
+  `audit` across `actions/`, `components/`, `hooks/`, `lib/` and `types/`;
+  fees and rules sit in the `settings` folders. Reads are in
+  `lib/api/dashboard-data.ts`, `message-data.ts` and `audit-data.ts`.
+- **Inbox count**: `ConsoleShell` wraps the menu in `InboxCountProvider`,
+  which asks every 30 seconds while the tab shows (`useInboxCount`). Call
+  `useInboxBadge().reload()` after anything that empties an inbox item.
+- **CSV exports** (rule S14): `universalApi` takes `responseType: "text"`.
+  `/audit-log/export` and `/activity/export` are route handlers that pass the
+  list's filters on and answer with the file (`lib/audit/export.ts`).
+- **Messages** (A111): `useNewMessage` runs the `dryRun` count first, then
+  sends with a code and one `Idempotency-Key`.
+- `asText` (`lib/utils/validation`) reads a plain-text API answer.
+
+Step 9 (checks: permissions, keyboard, speed, security):
+
+- **404s from the proxy**: admin-only paths on the company portal, and
+  company-only paths (`isCompanyOnlyPath`) on the admin portal unless the
+  act-as cookie is there. Pages still check with `SignedIn`.
+- **Keyboard shortcuts** (`lib/ui/shortcuts`, `hooks/ui/useShortcuts`, on in
+  `ConsoleShell`): mark targets with `data-shortcut`: `search` on a search
+  box, `row` on each row's link (`DataTable` and `ButtonLink shortcut="row"`
+  do it), `approve` and `reject` on a review screen's only Approve and Reject
+  buttons. Nothing fires while typing or with a dialog open.
+- **Security headers** live in `next.config.ts` (no framing, `nosniff`,
+  `same-origin` referrer, `noindex`, HSTS in production); `app/robots.txt`
+  blocks crawlers.
+- Tab bars scroll sideways (`overflow-x-auto`, `whitespace-nowrap` tabs) so
+  no page is wider than 360 px.

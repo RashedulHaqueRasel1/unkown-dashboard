@@ -3,22 +3,29 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CompanyAdminActions } from "@/components/companies/CompanyAdminActions";
 import { TeamTable } from "@/components/companies/TeamTable";
+import { FundingActions } from "@/components/treasury/FundingActions";
+import { FundingSummary } from "@/components/treasury/FundingSummary";
 import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn } from "@/components/shell/SignedIn";
 import { ErrorState, Facts, LocalTime, Notice, Panel, StatusBadge } from "@/components/ui";
 import { getCompany, getTeam } from "@/lib/api/company-data";
+import { getAdminProducts } from "@/lib/api/product-data";
+import { getCompanyFunding } from "@/lib/api/treasury-data";
 import { companyStatus } from "@/lib/companies/labels";
+import { can } from "@/lib/permissions";
+import { requestTime } from "@/lib/utils/clock";
 import { countryName, formatCents, formatDate, formatNumber, humanize } from "@/lib/utils/format";
+import type { StaffUser } from "@/types/auth";
 
 export const metadata: Metadata = { title: "Company" };
 
-/** One company for the admin: its details, team, and "Act as this company" (flows F3, F4, F10). */
+/** One company for the admin: its details, team, funding, and "Act as this company" (flows F3, F4, F10, F19). */
 export default function CompanyPage({ params }: PageProps<"/companies/[id]">) {
-  return <SignedIn area="admin" permission="company.manage">{() => <Company params={params} />}</SignedIn>;
+  return <SignedIn area="admin" permission="company.manage">{({ user }) => <Company user={user} params={params} />}</SignedIn>;
 }
 
-async function Company({ params }: { params: PageProps<"/companies/[id]">["params"] }) {
+async function Company({ user, params }: { user: StaffUser; params: PageProps<"/companies/[id]">["params"] }) {
   const { id } = await params;
   const [res, team] = await Promise.all([getCompany(id), getTeam(id)]);
   if (!res.ok && res.status === 404) notFound();
@@ -100,7 +107,25 @@ async function Company({ params }: { params: PageProps<"/companies/[id]">["param
         <Panel title="Team">
           {team.ok ? <TeamTable members={team.data} /> : <ErrorState title="The team didn't load" message={team.error.message} />}
         </Panel>
+
+        {can(user, "treasury.read") && <CompanyFunding companyId={c.id} companyName={c.name} canRecord={can(user, "company.funding")} />}
       </div>
     </ConsolePage>
   );
+}
+
+/** How many of the company's products the funding forms list. */
+const PRODUCT_CHOICES = 100;
+
+/** The company's Funding (flow F19, A120): sent, owed, received; admins with `company.funding` record payments here. */
+async function CompanyFunding({ companyId, companyName, canRecord }: { companyId: string; companyName: string; canRecord: boolean }) {
+  const [res, products, now] = await Promise.all([
+    getCompanyFunding(companyId),
+    canRecord ? getAdminProducts({ status: null, q: null, sort: null, cursor: null, limit: PRODUCT_CHOICES, filters: { companyId } }, "reviewStatus") : null,
+    requestTime(),
+  ]);
+  if (!res.ok) return <ErrorState title="Funding didn't load" message={res.error.message} />;
+  // The company's products when they load; otherwise the ones its funding already names.
+  const choices = products?.ok ? products.data.data.map((p) => ({ id: p.id, name: p.name })) : res.data.byProduct.map((p) => ({ id: p.productId, name: p.name }));
+  return <FundingSummary funding={res.data} actions={canRecord ? <FundingActions companyId={companyId} companyName={companyName} products={choices} now={now} /> : undefined} />;
 }

@@ -6,8 +6,12 @@ import type { ProductUpdate, Question } from "@/types/content";
 import type { ActAsLink, Device, InvestorAdmin, InvestorRow, KycQueueItem, KycReview, Note, RejectReason } from "@/types/investors";
 import type { AdminCandle, SalesImport, SalesRow, SettlementPreview, UnitValueFormula } from "@/types/sales";
 import type { DepositAdmin, WithdrawalAdmin } from "@/types/money";
-import type { Emergency, NetworkSetting } from "@/types/settings";
+import type { Emergency, FeeSettings, NetworkSetting, RuleSettings } from "@/types/settings";
+import type { AdminDashboard, CompanyDashboard, Inbox, InboxItem } from "@/types/dashboard";
+import type { SentMessage } from "@/types/messages";
 import type { ApiError } from "@/types/shared";
+import type { InvestmentDetail, PayoutPreview } from "@/types/investments";
+import type { CompanyFunding, LedgerEntry, Treasury } from "@/types/treasury";
 
 /**
  * Builders for test data: each gives a valid default, in the API's shape
@@ -511,6 +515,181 @@ export function makeNetworkSetting(overrides: Partial<NetworkSetting> = {}): Net
     sortOrder: 1,
     updatedBy: null,
     updatedAt: "2026-12-01T09:00:00Z",
+    ...overrides,
+  };
+}
+
+const ARIF = { kind: "admin" as const, id: "stf_1", name: "Arif", onBehalfOf: null };
+
+export function makeInvestment(overrides: Partial<InvestmentDetail> = {}): InvestmentDetail {
+  return {
+    id: "inv_8f2c",
+    product: { slug: "dhaka-tea-co-premium-blend", name: "Premium tea blend", imageUrl: null, companyName: "Dhaka Tea Co" },
+    productId: "prd_1",
+    companyId: "co_1",
+    investor: { id: "inv_u_7a21", name: "Amina Rahman" },
+    plan: "high_risk",
+    lockDays: 1,
+    currency: "USD",
+    amountCents: 100000,
+    status: "calculating",
+    autoRenew: false,
+    createdAt: "2026-11-29T15:17:00Z",
+    maturesAt: "2026-11-30T15:17:00Z",
+    cancellableUntil: "2026-11-29T15:32:00Z",
+    startUnitValue: 120,
+    currentUnitValue: 121.38,
+    currentValueCents: 101150,
+    result: null,
+    renewedFromId: null,
+    renewedToId: null,
+    transactionFeePercent: 2.5,
+    createdBy: null,
+    calculation: null,
+    stuck: null,
+    events: [],
+    ...overrides,
+  };
+}
+
+export function makePayoutPreview(overrides: Partial<PayoutPreview> = {}): PayoutPreview {
+  return { startUnitValue: 120, endUnitValue: 122.4, grossCents: 102000, profitCents: 2000, lowRiskFloorApplied: false, transactionFeeCents: 50, payoutCents: 101950, periodsUsed: null, ...overrides };
+}
+
+export function makeLedgerEntry(overrides: Partial<LedgerEntry> = {}): LedgerEntry {
+  return {
+    id: "led_501",
+    at: "2026-12-01T15:17:04Z",
+    type: "reserve_top_up",
+    from: "outside",
+    to: "reserve_fund",
+    amountCents: 5000000,
+    investorId: null,
+    investmentId: null,
+    productId: null,
+    companyId: null,
+    reference: "Owner transfer",
+    note: null,
+    by: ARIF,
+    reversesId: null,
+    ...overrides,
+  };
+}
+
+export function makeTreasury(overrides: Partial<Treasury> = {}): Treasury {
+  return {
+    currency: "USD",
+    balances: {
+      reserveFundCents: 25000000,
+      platformRevenueCents: 1840000,
+      investorAvailableCents: 98200000,
+      investorPendingCents: 2100000,
+      frozenInProductsCents: 124050000,
+      netSentToCompaniesCents: 61000000,
+    },
+    products: [{ productId: "prd_1", name: "Premium tea blend", companyName: "Dhaka Tea Co", frozenCents: 3200000 }],
+    platformCosts: { lowRiskProtectionCents: 41000, notRecoveredCents: 2300, underpaidSettlementsCents: 4210 },
+    companiesBehind: [{ companyId: "co_1", name: "Dhaka Tea Co", outstandingCents: 18600, oldestDueAt: "2026-11-24T00:00:00Z" }],
+    reserveLow: false,
+    checks: { balanced: true, differenceCents: 0, checkedAt: "2026-12-01T15:00:00Z" },
+    ...overrides,
+  };
+}
+
+export function makeFunding(overrides: Partial<CompanyFunding> = {}): CompanyFunding {
+  return {
+    currency: "USD",
+    companyId: "co_1",
+    sentCents: 6000000,
+    profitShareDueCents: 1860000,
+    receivedCents: 1841400,
+    outstandingCents: 18600,
+    byProduct: [{ productId: "prd_1", name: "Premium tea blend", sentCents: 3000000, profitShareDueCents: 1012000, receivedCents: 993400, outstandingCents: 18600, dueThrough: "2026-11-24T00:00:00Z" }],
+    entries: [makeLedgerEntry({ type: "company_sent", from: "reserve_fund", to: "company:co_1", amountCents: 3000000, companyId: "co_1" })],
+    ...overrides,
+  };
+}
+
+export function makeFees(overrides: Partial<FeeSettings> = {}): FeeSettings {
+  return {
+    current: { transactionFeePercent: 2.5, withdrawalFeePercent: 2.5, effectiveFrom: "2026-11-01T00:00:00Z" },
+    scheduled: null,
+    history: [{ transactionFeePercent: 2.5, withdrawalFeePercent: 2.5, effectiveFrom: "2026-11-01T00:00:00Z", setBy: { kind: "admin", id: "stf_1", name: "Arif", onBehalfOf: null }, reason: "Launch." }],
+    ...overrides,
+  };
+}
+
+export function makeRules(overrides: Partial<RuleSettings> = {}): RuleSettings {
+  return { cancelWindowMinutes: 15, addressCoolingOffHours: 24, dataLateAfterMinutes: 60, unusualValueFactor: 3, companyPaymentDueDays: 7, reserveAlertBelowCents: 1000000, ...overrides };
+}
+
+export function makeSentMessage(overrides: Partial<SentMessage> = {}): SentMessage {
+  return {
+    id: "msg_1",
+    audience: { type: "product_investors", productId: "prd_1", investorIds: [] },
+    title: "Factory update",
+    body: "Premium tea blend is paused while the factory is repaired. Your money is safe.",
+    link: { kind: "product", id: "dhaka-tea-co-premium-blend" },
+    recipientCount: 214,
+    sentBy: { kind: "admin", id: "stf_1", name: "Arif", onBehalfOf: null },
+    sentAt: "2026-12-02T10:00:00Z",
+    ...overrides,
+  };
+}
+
+export function makeAdminDashboard(overrides: Partial<AdminDashboard> = {}): AdminDashboard {
+  return {
+    investedNowCents: 124050000,
+    investorCount: 3214,
+    todayDepositsCents: 4820000,
+    todayWithdrawalsCents: 2194000,
+    waiting: { applications: 3, productReviews: 2, requests: 1, companyPauses: 1, kyc: 4, withdrawals: 2, stuckPayouts: 1 },
+    attention: {
+      dataLate: [{ productId: "prd_1", name: "Premium tea blend", companyId: "co_1", lateSince: "2026-12-01T13:00:00Z" }],
+      unansweredOver48h: 5,
+      depositsConfirmingOver1h: 2,
+      oldestWaiting: { kind: "application", id: "app_12", since: "2026-11-28T10:00:00Z" },
+      reserveLow: false,
+      companiesBehind: 1,
+      ledgerBalanced: true,
+    },
+    liveCampaigns: [{ productId: "prd_1", name: "Premium tea blend", companyName: "Dhaka Tea Co", companyId: "co_1", status: "live", poolCents: 3200000, targetCapCents: 5000000, endsAt: "2026-12-05T13:00:00Z" }],
+    ...overrides,
+  };
+}
+
+export function makeInboxItem(overrides: Partial<InboxItem> = {}): InboxItem {
+  return {
+    type: "company_pause",
+    id: "prd_1",
+    title: "Paused by company · Premium tea blend",
+    subtitle: 'Dhaka Tea Co · "Fire at the factory."',
+    since: "2026-12-01T15:05:00Z",
+    level: "alert",
+    link: { kind: "product", id: "prd_1", companyId: "co_1" },
+    ...overrides,
+  };
+}
+
+export function makeInbox(overrides: Partial<Inbox> = {}): Inbox {
+  return {
+    counts: { all: 12, application: 3, product_review: 2, request: 1, company_pause: 1, kyc: 4, withdrawal: 2, stuck_payout: 1 },
+    data: [makeInboxItem()],
+    nextCursor: null,
+    ...overrides,
+  };
+}
+
+export function makeCompanyDashboard(overrides: Partial<CompanyDashboard> = {}): CompanyDashboard {
+  return {
+    toDo: [
+      { kind: "sales_due", productId: "prd_1", requestId: null, count: null, text: "Send today's sales data", dueAt: "2026-12-01T15:00:00Z" },
+      { kind: "unanswered_questions", productId: null, requestId: null, count: 2, text: "2 questions waiting for an answer", dueAt: null },
+    ],
+    raisedCents: 3200000,
+    investorCount: 214,
+    paidToInvestorsCents: 1860000,
+    products: [{ id: "prd_1", name: "Premium tea blend", reviewStatus: "approved", campaignStatus: "live", poolCents: 3200000, targetCapCents: 5000000, endsAt: "2026-12-05T13:00:00Z" }],
     ...overrides,
   };
 }

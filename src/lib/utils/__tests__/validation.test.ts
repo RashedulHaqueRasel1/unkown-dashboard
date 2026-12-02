@@ -1,4 +1,4 @@
-import { isAuthCode, isEmail, isFilled, isLongEnoughPassword, isToken } from "@/lib/utils/validation";
+import { asText, isAuthCode, isEmail, isFilled, isLongEnoughPassword, isToken } from "@/lib/utils/validation";
 
 describe("validation", () => {
   it("isFilled wants a non-blank string", () => {
@@ -32,5 +32,12 @@ describe("validation", () => {
     expect(isToken("chl_1")).toBe(true);
     expect(isToken("")).toBe(false);
     expect(isToken("x".repeat(501))).toBe(false);
+  });
+});
+
+describe("asText", () => {
+  it("keeps strings, blanks anything else and drops unknown fields", () => {
+    expect(asText({ a: "x", b: 3, c: true, extra: "y" }, { a: "", b: "", c: false, d: "" })).toEqual({ a: "x", b: "", c: true, d: "" });
+    expect(asText(null, { a: "", on: false })).toEqual({ a: "", on: false });
   });
 });

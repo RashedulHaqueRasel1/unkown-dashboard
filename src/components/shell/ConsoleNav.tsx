@@ -8,6 +8,7 @@ import { useStopActing } from "@/hooks/shell/useActing";
 import { CONSOLE_HOME, isNavActive, titleFor, type NavGroup } from "@/lib/navigation/console";
 import { cn } from "@/lib/utils/cn";
 import { Icon, Monogram } from "@/components/ui";
+import { InboxCount } from "@/components/dashboard/InboxCount";
 
 /*
  * The parts of the shell that depend on the current path or open a menu.
@@ -48,6 +49,7 @@ function NavList({ groups, pathname, onNavigate }: { groups: NavGroup[]; pathnam
                   >
                     <Icon name={item.icon} className="size-[18px] shrink-0" strokeWidth={active ? 2 : 1.6} />
                     {item.label}
+                    {item.href === "/inbox" && <InboxCount />}
                   </Link>
                 </li>
               );

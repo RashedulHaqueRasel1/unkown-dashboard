@@ -53,6 +53,11 @@ export interface ApiOptions {
    * Without it, `/company/*` calls use the acting-as cookie when there is one.
    */
   actAsCompany?: string;
+  /**
+   * Read a successful answer as plain text instead of JSON: list exports
+   * answer `text/csv` (rule S14). Errors are still read as JSON.
+   */
+  responseType?: "json" | "text";
 }
 
 export type ApiResult<T = unknown> =
@@ -78,6 +83,7 @@ export async function universalApi<T = unknown>({
   idempotencyKey,
   stepUpToken,
   actAsCompany,
+  responseType = "json",
 }: ApiOptions): Promise<ApiResult<T>> {
   // performance.now, not Date.now: this is only a timing, and Cache Components
   // refuses Date.now while prerendering a signed-in page.
@@ -94,7 +100,7 @@ export async function universalApi<T = unknown>({
   const base = apiBaseUrl();
   if (!base) return fail(503, errors.notConfigured());
 
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: responseType === "text" ? "text/csv, text/plain, application/json" : "application/json" };
   // FormData sets its own multipart Content-Type, boundary included.
   const isForm = data instanceof FormData;
   if (data !== undefined && !isForm) headers["Content-Type"] = "application/json";
@@ -135,6 +141,7 @@ export async function universalApi<T = unknown>({
   }
 
   const text = res.status === 204 ? "" : await res.text();
+  if (res.ok && responseType === "text") return { ok: true, status: res.status, data: text as T, durationMs: elapsed() };
   let json: unknown = undefined;
   if (text) {
     try {

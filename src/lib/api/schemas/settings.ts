@@ -1,6 +1,6 @@
-import { boolean, integer, isoDateTime, nullable, object, string, withDefault, type Decoder } from "@/lib/api/decode";
+import { array, boolean, integer, isoDateTime, nullable, number, object, string, withDefault, type Decoder } from "@/lib/api/decode";
 import { actor } from "@/lib/api/schemas/audit";
-import type { Emergency, NetworkSetting } from "@/types/settings";
+import type { Emergency, FeeChange, FeeRates, FeeSettings, NetworkSetting, RuleSettings } from "@/types/settings";
 
 /** Decoders for docs/admin/backend-docs/08-settings-dashboard.md. */
 
@@ -29,4 +29,31 @@ export const networkSetting: Decoder<NetworkSetting> = object({
   sortOrder: withDefault(integer, 0),
   updatedBy: withDefault(nullable(actor), null),
   updatedAt: withDefault(nullable(isoDateTime), null),
+});
+
+const feeRates: Decoder<FeeRates> = object({ transactionFeePercent: number, withdrawalFeePercent: number, effectiveFrom: isoDateTime });
+
+const feeChange: Decoder<FeeChange> = object({
+  transactionFeePercent: number,
+  withdrawalFeePercent: number,
+  effectiveFrom: isoDateTime,
+  setBy: withDefault(nullable(actor), null),
+  reason: withDefault(nullable(string), null),
+});
+
+/** A108. The rates are required: a guessed fee would mislead whoever changes it. A broken history row is left out. */
+export const feeSettings: Decoder<FeeSettings> = object({
+  current: feeRates,
+  scheduled: withDefault(nullable(feeRates), null),
+  history: withDefault(array(feeChange, { skipInvalid: true }), []),
+});
+
+/** A109. Every rule is required, for the same reason. */
+export const ruleSettings: Decoder<RuleSettings> = object({
+  cancelWindowMinutes: integer,
+  addressCoolingOffHours: integer,
+  dataLateAfterMinutes: integer,
+  unusualValueFactor: number,
+  companyPaymentDueDays: integer,
+  reserveAlertBelowCents: integer,
 });
