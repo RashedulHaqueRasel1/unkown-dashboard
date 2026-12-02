@@ -41,6 +41,9 @@ const messages: Record<string, string> = {
   not_awaiting_review: "This withdrawal isn't waiting for review any more. Refresh to see what happened.",
   investor_frozen: "The investor's account is on hold, so this withdrawal can't be sent.",
   alert_flag: "This withdrawal has a red warning, so approve it on its own.",
+  not_calculating: "This investment isn't waiting for its payout any more. Refresh to see what happened.",
+  not_active: "This investment isn't running any more, so it can't be cancelled or changed. Refresh to see what happened.",
+  insufficient_balance: "There isn't that much in the account. Check the balance and try a smaller amount.",
 };
 
 export function explain(error: ApiError): ApiError {

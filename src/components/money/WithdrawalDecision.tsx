@@ -23,7 +23,7 @@ export function WithdrawalDecision({ withdrawal: w, nextHref }: { withdrawal: Wi
       {(waiting || held) && (
         <div className="flex flex-wrap gap-2">
           {waiting && (
-            <Button tone="primary" onClick={d.approve.open} className="min-h-11">
+            <Button tone="primary" onClick={d.approve.open} data-shortcut="approve" aria-keyshortcuts="a" className="min-h-11">
               {`Approve ${amount} withdrawal`}
             </Button>
           )}
@@ -32,7 +32,7 @@ export function WithdrawalDecision({ withdrawal: w, nextHref }: { withdrawal: Wi
               Take off hold
             </Button>
           )}
-          <Button tone="danger" onClick={d.reject.open} className="min-h-11">
+          <Button tone="danger" onClick={d.reject.open} data-shortcut="reject" aria-keyshortcuts="r" className="min-h-11">
             Reject
           </Button>
           {waiting && (

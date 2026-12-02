@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ACT_AS_IDLE_SECONDS } from "@/lib/api/acting";
 import { ACCESS_COOKIE, ACT_AS_COOKIE, REFRESH_COOKIE } from "@/lib/api/config";
 import { isPublicPath, portalFromHost, signInPathFor } from "@/lib/auth/portal";
-import { isAdminOnlyPath } from "@/lib/navigation/console";
+import { isAdminOnlyPath, isCompanyOnlyPath } from "@/lib/navigation/console";
 import { SESSION_COOKIES, cookieOptions, refreshSession, sessionCookies } from "@/lib/api/tokens";
 
 /**
@@ -14,7 +14,8 @@ import { SESSION_COOKIES, cookieOptions, refreshSession, sessionCookies } from "
  *    components can read cookies but not write them.
  * 2. Guards the console: no session at all, no console. This only looks at
  *    cookies; each screen still asks the API who is signed in (requireStaff).
- * 0. Answers admin-only paths on the company portal with a 404.
+ * 0. Answers admin-only paths on the company portal with a 404, and
+ *    company-only paths on the admin portal unless the admin acts as a company.
  * 3. Keeps "acting as a company" going while the admin is busy: it ends after
  *    30 minutes without a request (flow F10).
  */
@@ -24,7 +25,8 @@ export async function proxy(request: NextRequest) {
   // The company portal never shows admin screens. Answer here with a real 404:
   // once the page streams, the status is stuck at 200 and the title gives the page away.
   const portal = portalFromHost(request.headers.get("x-forwarded-host") ?? request.headers.get("host"));
-  if (portal === "company" && isAdminOnlyPath(pathname)) {
+  const actingAsCompany = request.cookies.has(ACT_AS_COOKIE);
+  if ((portal === "company" && isAdminOnlyPath(pathname)) || (portal === "admin" && !actingAsCompany && isCompanyOnlyPath(pathname))) {
     return NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 });
   }
 

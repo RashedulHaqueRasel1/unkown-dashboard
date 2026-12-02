@@ -159,6 +159,17 @@ describe("universalApi: success", () => {
     expect(res).toEqual({ ok: true, status: 201, data: { id: "1" }, durationMs: expect.any(Number) });
   });
 
+  it("returns a text answer as it is, for exports", async () => {
+    fetchMock.mockResolvedValue(new Response("id,at\naud_1,2026-12-01", { status: 200, headers: { "Content-Type": "text/csv" } }));
+    await expect(universalApi({ endpoint: "/admin/audit-log?format=csv", responseType: "text" })).resolves.toMatchObject({ ok: true, data: "id,at\naud_1,2026-12-01" });
+    expect(sent().headers.Accept).toMatch(/text\/csv/);
+  });
+
+  it("still reads an export's error as JSON", async () => {
+    fetchMock.mockResolvedValue(json({ error: { code: "forbidden", message: "No." } }, { status: 403 }));
+    await expect(universalApi({ endpoint: "/admin/audit-log?format=csv", responseType: "text" })).resolves.toMatchObject({ ok: false, error: { code: "forbidden" } });
+  });
+
   it("returns undefined data for 204 No Content", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
     await expect(universalApi({ endpoint: "/auth/logout", method: "POST" })).resolves.toMatchObject({

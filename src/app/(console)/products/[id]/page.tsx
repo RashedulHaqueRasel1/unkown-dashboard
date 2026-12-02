@@ -8,6 +8,7 @@ import { RequestList } from "@/components/products/RequestList";
 import { QuestionList } from "@/components/content/QuestionList";
 import { UpdateList } from "@/components/content/UpdateList";
 import { RevenueChart } from "@/components/sales/Charts";
+import { TestControls } from "@/components/investments/TestControls";
 import { SalesData } from "@/components/sales/SalesData";
 import { UnitValue } from "@/components/sales/UnitValue";
 import { ConsolePage } from "@/components/shell/ConsoleShell";
@@ -18,7 +19,7 @@ import { getQuestions, getUpdates } from "@/lib/api/content-data";
 import { getAdminRequests, getCompanyRequests, getProduct } from "@/lib/api/product-data";
 import { getCandles, getFormula, getSales } from "@/lib/api/sales-data";
 import { seesCompany } from "@/lib/auth/require-staff";
-import { can } from "@/lib/permissions";
+import { can, showsTestControls } from "@/lib/permissions";
 import { campaignActions, raisedPercent, relativeTo } from "@/lib/products/campaign";
 import { isEditableDraft } from "@/lib/products/form";
 import { campaignStatus, reviewStatus } from "@/lib/products/labels";
@@ -119,14 +120,14 @@ async function Product({
         }
       />
 
-      <nav aria-label="Product sections" className="mt-6 flex gap-1 border-b border-ink-900/10">
+      <nav aria-label="Product sections" className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-ink-900/10">
         {TABS.map((t) => (
           <Link
             key={t.key}
             href={tabHref(t.key)}
             aria-current={tab === t.key ? "page" : undefined}
             className={cn(
-              "-mb-px inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-medium",
+              "-mb-px inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-medium whitespace-nowrap",
               tab === t.key ? "border-pine-900 text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900",
             )}
           >
@@ -299,6 +300,11 @@ async function SalesTab({
 
   return (
     <>
+      {showsTestControls(user) && (
+        <div className="mb-6">
+          <TestControls target={{ kind: "product", id: p.id }} />
+        </div>
+      )}
       <Panel
         title="Sales data"
         actions={

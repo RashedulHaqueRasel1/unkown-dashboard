@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActivityList } from "@/components/investors/ActivityList";
 import { DeviceList } from "@/components/investors/DeviceList";
+import { InvestmentTable, NoInvestments } from "@/components/investments/InvestmentTable";
+import { TestControls } from "@/components/investments/TestControls";
 import { InvestorActions } from "@/components/investors/InvestorActions";
 import { KycPanel } from "@/components/investors/KycPanel";
 import { NotesList } from "@/components/investors/NotesList";
@@ -12,10 +14,11 @@ import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn } from "@/components/shell/SignedIn";
 import { ButtonLink, EmptyState, ErrorState, Facts, LocalTime, Notice, Panel, StatusBadge } from "@/components/ui";
+import { getInvestorInvestments } from "@/lib/api/investment-data";
 import { getActAsSessions, getDevices, getInvestor, getInvestorActivity, getKycReview, getNotes, getRejectReasons } from "@/lib/api/investor-data";
 import { getInvestorDeposits, getInvestorWithdrawals } from "@/lib/api/money-data";
 import { investorStatus, kycStatus } from "@/lib/investors/labels";
-import { can } from "@/lib/permissions";
+import { can, showsTestControls } from "@/lib/permissions";
 import { requestTime } from "@/lib/utils/clock";
 import { cn } from "@/lib/utils/cn";
 import { countryName, formatDate } from "@/lib/utils/format";
@@ -28,6 +31,7 @@ const TABS = [
   { key: "profile", label: "Profile" },
   { key: "kyc", label: "Identity check" },
   { key: "wallet", label: "Wallet" },
+  { key: "investments", label: "Investments" },
   { key: "devices", label: "Devices" },
   { key: "notes", label: "Notes" },
   { key: "activity", label: "Activity" },
@@ -36,6 +40,8 @@ type Tab = (typeof TABS)[number]["key"];
 
 /** How many deposits and withdrawals the Wallet tab lists. */
 const MONEY_ROWS = 10;
+/** How many investments the Investments tab lists before "See all". */
+const INVESTMENT_ROWS = 25;
 
 const tabOf = (value: unknown): Tab => TABS.find((t) => t.key === value)?.key ?? "profile";
 
@@ -99,6 +105,7 @@ async function Investor({ user, params, searchParams }: { user: StaffUser; param
         )}
         {i.status === "closed" && <Notice tone="info">This account is closed. Its records are kept.</Notice>}
         <InvestorActions investor={i} allowed={{ edit: can(user, "investor.edit"), freeze: can(user, "investor.freeze"), actAs: can(user, "investor.act_as") }} />
+        {showsTestControls(user) && i.status !== "closed" && <TestControls target={{ kind: "investor", id: i.id }} state={{ kycApproved: i.kycStatus === "approved" }} />}
       </div>
 
       <nav aria-label="Investor sections" className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-ink-900/10">
@@ -124,6 +131,8 @@ async function Investor({ user, params, searchParams }: { user: StaffUser; param
           <KycTab investor={i} canDecide={can(user, "kyc.review")} />
         ) : tab === "wallet" ? (
           <WalletMoneyTab investor={i} user={user} />
+        ) : tab === "investments" ? (
+          <InvestmentsTab investor={i} canSee={can(user, "investment.read")} />
         ) : tab === "devices" ? (
           <DevicesTab investor={i} canSignOut={can(user, "investor.edit") && i.status !== "closed"} />
         ) : tab === "notes" ? (
@@ -196,6 +205,28 @@ async function WalletMoneyTab({ investor, user }: { investor: InvestorAdmin; use
     <div className="flex flex-col gap-6">
       <WalletTab investor={investor} canAdjust={can(user, "investor.adjust_balance")} />
       <InvestorMoney deposits={deposits} withdrawals={withdrawals} />
+    </div>
+  );
+}
+
+/** The investor's investments (A97 by investor), newest first, each opening its page. */
+async function InvestmentsTab({ investor, canSee }: { investor: InvestorAdmin; canSee: boolean }) {
+  if (!canSee) return <EmptyState icon="briefcase" title="Not for your role">Investments need the investments permission.</EmptyState>;
+  const res = await getInvestorInvestments(investor.id, INVESTMENT_ROWS);
+  if (!res.ok) return <ErrorState title="Investments didn't load" message={res.error.message} />;
+  const more = res.data.nextCursor !== null || (res.data.total ?? 0) > res.data.data.length;
+  return (
+    <div className="flex flex-col gap-4">
+      <InvestmentTable
+        rows={res.data.data}
+        showInvestor={false}
+        empty={<NoInvestments title="No investments yet">Their investments show here once they put money in.</NoInvestments>}
+      />
+      {more && (
+        <div>
+          <ButtonLink href={`/investments?investorId=${encodeURIComponent(investor.id)}`}>See all their investments</ButtonLink>
+        </div>
+      )}
     </div>
   );
 }

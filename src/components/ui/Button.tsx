@@ -40,9 +40,22 @@ export function Button({
   );
 }
 
-export function ButtonLink({ href, tone = "secondary", className, children }: { href: string; tone?: ButtonTone; className?: string; children: ReactNode }) {
+export function ButtonLink({
+  href,
+  tone = "secondary",
+  className,
+  shortcut,
+  children,
+}: {
+  href: string;
+  tone?: ButtonTone;
+  className?: string;
+  /** A keyboard shortcut target (lib/ui/shortcuts), such as "row". */
+  shortcut?: string;
+  children: ReactNode;
+}) {
   return (
-    <Link href={href} className={buttonClass(tone, className)}>
+    <Link href={href} data-shortcut={shortcut} className={buttonClass(tone, className)}>
       {children}
     </Link>
   );

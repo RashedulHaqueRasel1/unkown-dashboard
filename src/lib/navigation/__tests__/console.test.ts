@@ -1,4 +1,4 @@
-import { isAdminOnlyPath, isNavActive, navFor, roleLabel, titleFor } from "@/lib/navigation/console";
+import { isAdminOnlyPath, isCompanyOnlyPath, isNavActive, navFor, roleLabel, titleFor } from "@/lib/navigation/console";
 import { makeAdmin, makeCompanyUser } from "@/test/factories";
 
 const labels = (groups: ReturnType<typeof navFor>) => groups.flatMap((g) => g.items.map((i) => i.label));
@@ -86,5 +86,19 @@ describe("isAdminOnlyPath", () => {
 
   it("matches whole sections only", () => {
     expect(isAdminOnlyPath("/companies-x")).toBe(false);
+  });
+});
+
+describe("isCompanyOnlyPath", () => {
+  it("is true under the company's own sections, at any depth", () => {
+    for (const path of ["/team", "/profile", "/updates", "/questions", "/requests", "/funding", "/activity", "/activity/export"]) {
+      expect(isCompanyOnlyPath(path)).toBe(true);
+    }
+  });
+
+  it("is false for the dashboard, shared sections and admin sections", () => {
+    for (const path of ["/", "/products", "/products/prd_1", "/sales-data", "/companies", "/audit-log", "/login", "/team-x"]) {
+      expect(isCompanyOnlyPath(path)).toBe(false);
+    }
   });
 });

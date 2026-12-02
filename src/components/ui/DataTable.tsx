@@ -57,7 +57,7 @@ export function DataTable<T>({
                 {columns.map((c, i) => (
                   <td key={c.key} className={cn("h-11 px-4 py-2.5 align-middle text-ink-700", c.numeric && "text-right tabular", i === 0 && "font-medium text-ink-900", c.className)}>
                     {i === 0 && href ? (
-                      <Link href={href(row)} className="after:absolute after:inset-0 hover:underline focus-visible:after:outline-2 focus-visible:after:outline-lime-500">
+                      <Link href={href(row)} data-shortcut="row" className="after:absolute after:inset-0 hover:underline focus-visible:after:outline-2 focus-visible:after:outline-lime-500">
                         {c.cell(row)}
                       </Link>
                     ) : (
@@ -76,7 +76,7 @@ export function DataTable<T>({
           <li key={rowKey(row)} className="relative rounded-2xl border border-ink-900/10 p-4">
             <p className="font-medium text-ink-900">
               {href ? (
-                <Link href={href(row)} className="after:absolute after:inset-0">
+                <Link href={href(row)} data-shortcut="row" className="after:absolute after:inset-0">
                   {lead.cell(row)}
                 </Link>
               ) : (

@@ -114,8 +114,11 @@ export function isNavActive(pathname: string | null, href: string): boolean {
 
 const sectionsOf = (groups: NavGroup[]) => groups.flatMap((g) => g.items.map((i) => i.href)).filter((href) => href !== CONSOLE_HOME);
 const companySections = new Set(sectionsOf(companyNav));
+const adminSections = new Set(sectionsOf(adminNav));
 /** Admin sections a company user never sees, not even an admin acting as a company. */
-const ADMIN_ONLY_SECTIONS = sectionsOf(adminNav).filter((href) => !companySections.has(href));
+const ADMIN_ONLY_SECTIONS = [...adminSections].filter((href) => !companySections.has(href));
+/** Company sections an admin sees only while acting as that company (flow F10). */
+const COMPANY_ONLY_SECTIONS = [...companySections].filter((href) => !adminSections.has(href));
 
 /**
  * Whether `pathname` is under an admin-only section (Applications, Companies,
@@ -125,6 +128,15 @@ const ADMIN_ONLY_SECTIONS = sectionsOf(adminNav).filter((href) => !companySectio
  */
 export function isAdminOnlyPath(pathname: string): boolean {
   return ADMIN_ONLY_SECTIONS.some((href) => isNavActive(pathname, href));
+}
+
+/**
+ * Whether `pathname` is under a company-only section (Team, Profile,
+ * Activity…). On the admin portal, proxy.ts answers these with a real 404
+ * unless the admin is acting as a company; the page still checks too.
+ */
+export function isCompanyOnlyPath(pathname: string): boolean {
+  return COMPANY_ONLY_SECTIONS.some((href) => isNavActive(pathname, href));
 }
 
 /** The title for the top bar: the menu item the path is under. */
