@@ -50,7 +50,7 @@ export const invite: Decoder<Invite> = object({
   kind: oneOf(["admin", "company_user"] as const),
   companyRole: nullable(oneOf(["owner", "member"] as const)),
   companyName: nullable(string),
-  invitedBy: string,
+  invitedBy: nullable(string),
   expiresAt: isoDateTime,
 });
 

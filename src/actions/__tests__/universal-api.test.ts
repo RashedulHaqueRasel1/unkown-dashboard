@@ -285,4 +285,14 @@ describe("universalApi: failure", () => {
     fetchMock.mockRejectedValue(new DOMException("The operation timed out.", "TimeoutError"));
     await expect(universalApi({ endpoint: "/x", timeoutMs: 5 })).resolves.toMatchObject({ ok: false, status: 0, error: { code: "timeout" } });
   });
+
+  it("waits 30 seconds for a read and 10 for a write, unless told otherwise", async () => {
+    const timeout = jest.spyOn(AbortSignal, "timeout");
+    fetchMock.mockImplementation(async () => json({}));
+    await universalApi({ endpoint: "/x" });
+    await universalApi({ endpoint: "/x", method: "POST", data: {} });
+    await universalApi({ endpoint: "/x", timeoutMs: 2_000 });
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([30_000, 10_000, 2_000]);
+    timeout.mockRestore();
+  });
 });

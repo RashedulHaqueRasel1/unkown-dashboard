@@ -58,7 +58,7 @@ export function InviteForm({ token, invite }: { token: string; invite: Invite })
     <div>
       <h1 className="text-2xl font-semibold">Welcome, {invite.name}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-ink-500">
-        {invite.invitedBy} invited you to {whereTo}
+        {invite.invitedBy ? `${invite.invitedBy} invited you` : "You've been invited"} to {whereTo}
         {invite.companyRole ? ` as ${invite.companyRole === "owner" ? "an owner" : "a member"}` : ""}.
       </p>
 

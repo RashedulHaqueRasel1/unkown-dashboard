@@ -72,6 +72,11 @@ export type ApiResult<T = unknown> =
     };
 
 const DEFAULT_TIMEOUT_MS = 10_000;
+/**
+ * Reads wait longer: they change nothing, and some (an investment's detail,
+ * with its product's sales data) take several round trips to the database.
+ */
+const READ_TIMEOUT_MS = 30_000;
 
 export async function universalApi<T = unknown>({
   endpoint,
@@ -79,7 +84,7 @@ export async function universalApi<T = unknown>({
   data,
   requireAuth = true,
   forwardClientIp = true,
-  timeoutMs = DEFAULT_TIMEOUT_MS,
+  timeoutMs = method === "GET" ? READ_TIMEOUT_MS : DEFAULT_TIMEOUT_MS,
   idempotencyKey,
   stepUpToken,
   actAsCompany,

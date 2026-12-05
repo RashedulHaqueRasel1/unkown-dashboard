@@ -52,7 +52,8 @@ export type Invite = {
   kind: StaffKind;
   companyRole: CompanyRole | null;
   companyName: string | null;
-  invitedBy: string;
+  /** null for the first admin, made on the server rather than by a person. */
+  invitedBy: string | null;
   expiresAt: string;
 };
 
