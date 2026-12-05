@@ -9,6 +9,7 @@ describe("auth decoders", () => {
     expect(loginChallenge(makeChallenge())).toEqual({ ok: true, value: makeChallenge() });
     expect(staffSession(makeSession())).toEqual({ ok: true, value: makeSession() });
     expect(invite(makeInvite())).toEqual({ ok: true, value: makeInvite() });
+    expect(invite(makeInvite({ kind: "admin", companyRole: null, companyName: null, invitedBy: null }))).toMatchObject({ ok: true, value: { invitedBy: null } });
     expect(authenticatorSetup(makeSetup())).toEqual({ ok: true, value: makeSetup() });
     expect(stepUpGrant({ stepUpToken: "stp_1", expiresAt: "2026-12-01T15:22:00Z" })).toMatchObject({ ok: true });
   });

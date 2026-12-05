@@ -208,6 +208,9 @@ A7 (no session) answers what the invite page shows:
 { "email": "rahim@dhakatea.example", "name": "Rahim Uddin", "kind": "company_user", "companyRole": "owner", "companyName": "Dhaka Tea Co", "invitedBy": "Arif", "expiresAt": "2026-12-08T15:17:00Z" }
 ```
 
+`invitedBy` is `null` for the first admin's invite, which the server
+command makes (no person invited them).
+
 `404 invite_not_found` for an unknown or used token, `410 invite_expired`
 after 7 days.
 
