@@ -1,0 +1,141 @@
+/* =========================================================================
+   Unisonex brand — web styles  v1.0
+   Fonts: load with the <link> tags in head-snippet.html (Google Fonts).
+   Use the variables everywhere; avoid typing hex colors in other files.
+   ========================================================================= */
+
+:root {
+  /* ---- Brand colors ---- */
+  --ux-navy:        #0B1F3A;  /* primary brand color, dark backgrounds, headings */
+  --ux-navy-800:    #13294A;  /* hover on navy, raised dark surfaces */
+  --ux-navy-700:    #1E3A5F;  /* borders on dark */
+  --ux-green:       #10A37F;  /* the "capital" green: icon block, accents, large text only */
+  --ux-green-700:   #0B7A5F;  /* green for small text and for buttons with white text (AA) */
+  --ux-green-800:   #096650;  /* hover for green buttons */
+
+  /* ---- Neutrals ---- */
+  --ux-white:       #FFFFFF;
+  --ux-mist:        #F5F7FA;  /* page/section background */
+  --ux-cream:       #FAF8F3;  /* warm, friendly sections */
+  --ux-mint:        #E8F5EF;  /* soft green sections, highlights */
+  --ux-line:        #E4E8EE;  /* borders, dividers */
+  --ux-slate:       #475467;  /* body text on light */
+  --ux-slate-300:   #B8C4D6;  /* body text on navy */
+  --ux-danger:      #B42318;
+
+  /* ---- Text roles ---- */
+  --ux-text:        var(--ux-navy);
+  --ux-text-muted:  var(--ux-slate);
+  --ux-text-on-dark: var(--ux-white);
+  --ux-text-muted-on-dark: var(--ux-slate-300);
+  --ux-link:        var(--ux-green-700);
+
+  /* ---- Typography ---- */
+  --ux-font-heading: "Plus Jakarta Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ux-font-body:    "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ux-font-hand:    "Caveat", "Segoe Print", cursive; /* small friendly notes only */
+
+  --ux-text-xs:   0.8125rem; /* 13px */
+  --ux-text-sm:   0.9375rem; /* 15px */
+  --ux-text-base: 1rem;      /* 16px */
+  --ux-text-lg:   1.125rem;  /* 18px */
+  --ux-text-xl:   1.375rem;  /* 22px */
+  --ux-h4:        1.5rem;    /* 24px */
+  --ux-h3:        clamp(1.5rem, 1.2rem + 1vw, 2rem);      /* 24–32px */
+  --ux-h2:        clamp(2rem, 1.5rem + 1.8vw, 2.75rem);   /* 32–44px */
+  --ux-h1:        clamp(2.5rem, 1.7rem + 3vw, 4rem);      /* 40–64px */
+
+  /* ---- Shape & space ---- */
+  --ux-radius-sm: 6px;
+  --ux-radius:    10px;   /* buttons, inputs */
+  --ux-radius-lg: 16px;   /* cards */
+  --ux-radius-xl: 24px;   /* hero panels */
+  --ux-space-1: 4px;  --ux-space-2: 8px;  --ux-space-3: 12px; --ux-space-4: 16px;
+  --ux-space-5: 24px; --ux-space-6: 32px; --ux-space-7: 48px; --ux-space-8: 64px; --ux-space-9: 96px;
+  --ux-container: 1200px;
+  --ux-shadow: 0 1px 2px rgba(11, 31, 58, .06), 0 4px 16px rgba(11, 31, 58, .06);
+}
+
+/* ---------- Base ---------- */
+body {
+  font-family: var(--ux-font-body);
+  font-size: var(--ux-text-base);
+  line-height: 1.6;
+  color: var(--ux-text);
+  background: var(--ux-white);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4, .ux-heading {
+  font-family: var(--ux-font-heading);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  color: inherit;
+  margin: 0 0 .5em;
+}
+h1 { font-size: var(--ux-h1); }
+h2 { font-size: var(--ux-h2); }
+h3 { font-size: var(--ux-h3); font-weight: 700; }
+h4 { font-size: var(--ux-h4); font-weight: 700; }
+p  { margin: 0 0 1em; }
+a  { color: var(--ux-link); text-underline-offset: 3px; }
+a:hover { color: var(--ux-green-800); }
+:focus-visible { outline: 3px solid var(--ux-green); outline-offset: 2px; }
+
+.ux-muted  { color: var(--ux-text-muted); }
+.ux-hand   { font-family: var(--ux-font-hand); font-weight: 700; color: var(--ux-green-700); font-size: 1.6em; line-height: 1; }
+.ux-container { max-width: var(--ux-container); margin-inline: auto; padding-inline: 24px; }
+
+/* ---------- Sections ---------- */
+.ux-section       { padding-block: clamp(48px, 7vw, 96px); }
+.ux-section--navy { background: var(--ux-navy); color: var(--ux-text-on-dark); }
+.ux-section--navy .ux-muted { color: var(--ux-text-muted-on-dark); }
+.ux-section--mist  { background: var(--ux-mist); }
+.ux-section--cream { background: var(--ux-cream); }
+.ux-section--mint  { background: var(--ux-mint); }
+
+/* ---------- Logo ---------- */
+.ux-logo { display: inline-block; height: 40px; width: auto; }       /* header */
+.ux-logo--sm { height: 32px; }                                         /* mobile header, footer */
+.ux-logo--lg { height: 64px; }
+/* Keep at least one block's width (about 25% of the logo height) of empty space around it. */
+
+/* ---------- Buttons ---------- */
+.ux-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 12px 22px;
+  font-family: var(--ux-font-body); font-size: var(--ux-text-base); font-weight: 600; line-height: 1;
+  border-radius: var(--ux-radius); border: 1px solid transparent;
+  text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s, color .15s;
+}
+.ux-btn--primary   { background: var(--ux-navy); color: var(--ux-white); }
+.ux-btn--primary:hover { background: var(--ux-navy-800); color: var(--ux-white); }
+.ux-btn--accent    { background: var(--ux-green-700); color: var(--ux-white); }
+.ux-btn--accent:hover  { background: var(--ux-green-800); color: var(--ux-white); }
+.ux-btn--outline   { background: transparent; color: var(--ux-navy); border-color: #C5CDD8; }
+.ux-btn--outline:hover { border-color: var(--ux-navy); color: var(--ux-navy); }
+.ux-section--navy .ux-btn--outline { color: var(--ux-white); border-color: var(--ux-navy-700); }
+.ux-section--navy .ux-btn--outline:hover { border-color: var(--ux-white); }
+
+/* ---------- Cards, badges, inputs ---------- */
+.ux-card {
+  background: var(--ux-white); border: 1px solid var(--ux-line);
+  border-radius: var(--ux-radius-lg); padding: var(--ux-space-6); box-shadow: var(--ux-shadow);
+}
+.ux-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: var(--ux-text-sm); font-weight: 600; color: var(--ux-green-700);
+}
+.ux-badge::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--ux-green); }
+.ux-input {
+  width: 100%; min-height: 44px; padding: 10px 14px; font: inherit; font-size: 16px; color: var(--ux-text);
+  background: var(--ux-white); border: 1px solid #C5CDD8; border-radius: var(--ux-radius);
+}
+.ux-input:focus { border-color: var(--ux-navy); outline: 3px solid rgba(16, 163, 127, .35); outline-offset: 0; }
+
+/* ---------- Brand block (the logo's rounded square, for icons and decoration) ---------- */
+.ux-block { display: inline-block; width: 1em; height: 1em; border-radius: 18%; background: var(--ux-navy); }
+.ux-block--green { background: var(--ux-green); }
+
+/* ---------- Risk note (use on every page that talks about investing) ---------- */
+.ux-risk { font-size: var(--ux-text-xs); color: var(--ux-text-muted); }

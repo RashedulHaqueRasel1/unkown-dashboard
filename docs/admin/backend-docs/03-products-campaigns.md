@@ -126,6 +126,10 @@ file is where that data comes from.
 A35 takes the editable fields and starts as `"draft"`. Only `name` is needed
 to save a draft; everything is checked on submit (A38).
 
+On A35 and A37 any field may be `null` for "not filled in yet". The API keeps
+it empty (`""` for text, `0` for numbers and limits, `null` for a forecast), and
+A38 and A40 name each empty field that must be filled in.
+
 A37 takes any subset. What can change depends on `reviewStatus`:
 
 | Field | `draft` or `changes_requested` | `in_review` | `approved` |
@@ -297,6 +301,102 @@ to agree with the frontend before sending:
   investment.
 - **`campaign_resumed`** notification to watchers, linking to the product.
 - Cancelling within 15 minutes (45) still works while paused.
+
+## Funding rounds
+
+A product raises money in one of two ways, chosen when it is made
+(`fundingModel`):
+
+- **`"classic"`** (the default, everything above): investors come in any
+  day, lock for 24 hours or 7/15 days, and the result follows the unit value.
+- **`"round"`**: the company raises money for one project in a fixed
+  window. A round uses **one plan**:
+  - **Low risk, fixed return.** The company states its own money, the
+    target, the funding window (`campaign.startsAt` to `endsAt`), when the
+    work ends (`round.workEndsAt`) and the payout day (`round.payoutAt`).
+    Every investor gets `amount × (1 + fixedReturnPercent)` on the payout
+    day. If the target isn't reached, the work goes ahead and the percent is
+    paid on what was raised.
+  - **High risk, slots.** The company opens slots of **4, 8, 12, 16 or 24
+    hours** and sets each slot's result in advance (`slotRates`, −100 to
+    +1000 percent). A slot starts the moment the investor invests. The
+    investor sees the result only when the slot ends.
+
+### ProductAdmin.round
+
+`null` for a classic product.
+
+```json
+{
+  "fundingModel": "round",
+  "round": {
+    "plan": "low_risk",
+    "ownContributionCents": 2000000,
+    "fixedReturnPercent": 6.5,
+    "slotHours": [],
+    "slotRates": [],
+    "workEndsAt": "2026-12-30T00:00:00Z",
+    "payoutAt": "2026-12-31T00:00:00Z",
+    "money": {
+      "raisedCents": 3000000,
+      "releasedAt": "2026-12-16T09:00:00Z",
+      "releasedCents": 3000000,
+      "repaidCents": 0,
+      "runningCents": 3000000,
+      "owedCents": 3195000,
+      "cashCents": 0,
+      "shortCents": 3195000,
+      "reserveCents": 0,
+      "debtCents": 0
+    }
+  }
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `fundingModel` | `"classic"` or `"round"`. Can't change once approved |
+| `round.plan` | The one plan in `plans` |
+| `round.ownContributionCents` | The company's own money in the project, shown to investors next to the target. Optional |
+| `round.fixedReturnPercent` | Low risk only. Above 0 |
+| `round.slotHours` | High risk only. The open slots |
+| `round.slotRates` | High risk only: `{ slotHours, percent }[]`, one per open slot. **Staff only**: never sent to investors. Can change while live (A37, audited); the percent is locked on each investment when it is made, so a change affects new investments only |
+| `round.workEndsAt`, `payoutAt` | Low risk only. Funding end < work end ≤ payout day. Moving `payoutAt` on a live round moves the payout of its running investments |
+| `round.money` | `null` until approved. See [09](09-money-flow.md#round-money) |
+
+Rules on submit (A38) and approve (A40), answered as `422` with `fields`:
+
+| Field | Message |
+| --- | --- |
+| `plans` | "A funding round uses one plan: Low risk or High risk." |
+| `round.fixedReturnPercent` | "Enter the fixed return." |
+| `round.workEndsAt` | "Enter when the work ends." / "The work must end after funding ends." |
+| `round.payoutAt` | "Enter the payout date." / "The payout must be on or after the day the work ends." / "The payout must be in the future." |
+| `round.slotHours` | "Open at least one slot." |
+| `round.slotRates` | "Set the result for every open slot." |
+
+`investorSharePercent` and `forecast` aren't needed for a round. A company
+that still **owes the reserve fund** for an earlier round can't submit or be
+approved: `409` "This company owes the reserve fund for an earlier round. It
+must pay that back first."
+
+`fundingModel` and `round.*` (except `slotRates`) are gated like the other
+terms: on an approved product they need a `change_terms` request (A44).
+
+### What investors see of a round
+
+- Endpoints 24 and 25 add `funding`: `null` for classic, otherwise
+  `{ model: "round", plan, ownContributionCents, fixedReturnPercent,
+  slotHours, workEndsAt, payoutAt, releasedAt }`. `estimate` is `null`.
+  Slot results are never in it.
+- `POST /investments` (44) takes `slotHours` (High risk) instead of
+  `lockDays`; `autoRenew` is always off. The cancel window is **5 minutes**,
+  and cancelling is refused (`409 round_released`) once money was sent to
+  the company.
+- The investment's `round` is `{ slotHours, returnPercent, resultAt }`.
+  `returnPercent` is `null` for High risk until `resultAt` passes.
+- Endpoint 28 (estimate) answers the fixed result for a Low risk round and
+  `409 estimate_unavailable` for High risk.
 
 ## Checking your work
 

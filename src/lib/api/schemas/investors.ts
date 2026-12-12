@@ -1,4 +1,4 @@
-import { array, boolean, integer, isoDate, isoDateTime, nullable, object, oneOf, string, withDefault, type Decoder } from "@/lib/api/decode";
+import { array, boolean, either, integer, isoDate, isoDateTime, map, nullable, object, oneOf, string, withDefault, type Decoder } from "@/lib/api/decode";
 import { actor } from "@/lib/api/schemas/audit";
 import type {
   ActAsLink,
@@ -123,7 +123,11 @@ export const kycReview: Decoder<KycReview> = object({
   ),
 });
 
-export const rejectReason: Decoder<RejectReason> = object({ code: string, message: string, redoStep });
+// The API sends { reasonCode, reason, redoStep } (the same names the reject call takes); the docs' { code, message } is read too.
+export const rejectReason: Decoder<RejectReason> = either(
+  object({ code: string, message: string, redoStep }),
+  map(object({ reasonCode: string, reason: string, redoStep }), (r) => ({ code: r.reasonCode, message: r.reason, redoStep: r.redoStep })),
+);
 
 export const actAsLink: Decoder<ActAsLink> = object({
   sessionId: string,

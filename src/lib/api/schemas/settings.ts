@@ -43,7 +43,8 @@ const feeChange: Decoder<FeeChange> = object({
 
 /** A108. The rates are required: a guessed fee would mislead whoever changes it. A broken history row is left out. */
 export const feeSettings: Decoder<FeeSettings> = object({
-  current: feeRates,
+  // No change saved yet: the API answers with its launch rates and no start date.
+  current: object({ transactionFeePercent: number, withdrawalFeePercent: number, effectiveFrom: nullable(isoDateTime) }),
   scheduled: withDefault(nullable(feeRates), null),
   history: withDefault(array(feeChange, { skipInvalid: true }), []),
 });
@@ -52,6 +53,7 @@ export const feeSettings: Decoder<FeeSettings> = object({
 export const ruleSettings: Decoder<RuleSettings> = object({
   cancelWindowMinutes: integer,
   addressCoolingOffHours: integer,
+  newAddressEveryHours: integer,
   dataLateAfterMinutes: integer,
   unusualValueFactor: number,
   companyPaymentDueDays: integer,

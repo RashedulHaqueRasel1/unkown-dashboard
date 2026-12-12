@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DataTable, EmptyState, Icon, LocalTime, Panel, StatusBadge, type Column } from "@/components/ui";
+import { DataTable, EmptyState, Icon, LocalTime, Panel, StatusBadge, type Column, type IconName } from "@/components/ui";
 import { WAITING, fundedPercent, inboxHrefFor, productHref, toDoHref, waitingText } from "@/lib/dashboard/labels";
 import { campaignStatus, productStatus } from "@/lib/products/labels";
 import { cn } from "@/lib/utils/cn";
@@ -9,13 +9,23 @@ import type { AdminDashboard, CompanyDashboard, CompanyProductRow, InboxType, Li
 
 /** The parts of the admin and company Dashboards (plan section 6, A112, A114). */
 
-/** One figure in a row of tiles: "Invested now $1,240,500". */
-export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+/** One figure in a row of tiles: "Invested now $1,240,500", with its icon in a brand block. */
+export function Stat({ label, value, hint, icon, accent = false }: { label: string; value: string; hint?: string; icon?: IconName; accent?: boolean }) {
   return (
-    <div className="rounded-2xl border border-ink-900/10 p-5">
-      <p className="label-mono text-ink-400">{label}</p>
-      <p className="mt-2 text-2xl font-semibold tabular">{value}</p>
-      {hint && <p className="mt-1 text-xs text-ink-500">{hint}</p>}
+    <div className="card flex items-start justify-between gap-4 p-5">
+      <div className="min-w-0">
+        <p className="label-caps text-ink-400">{label}</p>
+        <p className="mt-2 truncate font-heading text-[26px] leading-tight font-bold text-ink-900 tabular">{value}</p>
+        {hint && <p className="mt-1 text-xs text-ink-500">{hint}</p>}
+      </div>
+      {icon && (
+        <span
+          aria-hidden="true"
+          className={cn("flex size-11 shrink-0 items-center justify-center rounded-xl", accent ? "bg-green-50 text-green-700" : "bg-navy-50 text-navy-800")}
+        >
+          <Icon name={icon} className="size-5" strokeWidth={1.8} />
+        </span>
+      )}
     </div>
   );
 }
@@ -25,13 +35,13 @@ export function Stats({ children }: { children: ReactNode }) {
 }
 
 /** "Waiting for you": each kind of work, with its count, opening its inbox tab. */
-export function Waiting({ data }: { data: AdminDashboard }) {
+export function Waiting({ data }: { data: Pick<AdminDashboard, "waiting"> }) {
   const rows = WAITING.filter((w) => data.waiting[w.key] > 0);
   return (
     <Panel
       title="Waiting for you"
       actions={
-        <Link href="/inbox" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-ink-900 underline-offset-4 hover:underline">
+        <Link href="/inbox" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-green-700 hover:text-green-800">
           Open inbox <Icon name="arrowRight" className="size-4" />
         </Link>
       }
@@ -43,8 +53,8 @@ export function Waiting({ data }: { data: AdminDashboard }) {
               <Link
                 href={inboxHrefFor(w.type)}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium",
-                  w.key === "companyPauses" ? "border-danger-700/30 bg-danger-50 text-danger-700" : "border-ink-900/10 text-ink-900 hover:bg-sand-50",
+                  "inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-medium",
+                  w.key === "companyPauses" ? "border-danger-700/30 bg-danger-50 text-danger-700" : "border-mist-200 bg-mist-50 text-ink-900 hover:border-navy-200 hover:bg-navy-50",
                 )}
               >
                 {waitingText(data.waiting[w.key], w)}
@@ -62,7 +72,7 @@ export function Waiting({ data }: { data: AdminDashboard }) {
 type Line = { key: string; text: ReactNode; href: string | null; tone: "danger" | "caution" };
 
 /** "Needs attention": what's late or off, each leading to where it is fixed. */
-export function Attention({ data, now }: { data: AdminDashboard; now: number }) {
+export function Attention({ data, now }: { data: Pick<AdminDashboard, "attention">; now: number }) {
   const a = data.attention;
   const lines: Line[] = [
     ...(a.ledgerBalanced === false ? [{ key: "ledger", text: "The last balance check found the accounts off. Don't record anything until it's understood.", href: "/treasury", tone: "danger" as const }] : []),
@@ -91,7 +101,7 @@ export function Attention({ data, now }: { data: AdminDashboard; now: number }) 
   return (
     <Panel title="Needs attention">
       {lines.length ? (
-        <ul className="divide-y divide-ink-900/10">
+        <ul className="divide-y divide-mist-200">
           {lines.map((l) => {
             const body = (
               <>
@@ -129,8 +139,8 @@ function Funded({ pool, cap }: { pool: number; cap: number | null }) {
         {percent !== null && <span className="text-ink-500">{` · ${percent}%`}</span>}
       </span>
       {percent !== null && (
-        <span aria-hidden="true" className="h-1.5 w-28 overflow-hidden rounded-full bg-sand-100">
-          <span className="block h-full rounded-full bg-pine-900" style={{ width: `${percent}%` }} />
+        <span aria-hidden="true" className="h-1.5 w-28 overflow-hidden rounded-full bg-mist-100">
+          <span className="block h-full rounded-full bg-green-500" style={{ width: `${percent}%` }} />
         </span>
       )}
     </span>
@@ -173,7 +183,7 @@ export function ToDoList({ data }: { data: CompanyDashboard }) {
   return (
     <Panel title="To do">
       {data.toDo.length ? (
-        <ul className="divide-y divide-ink-900/10">
+        <ul className="divide-y divide-mist-200">
           {data.toDo.map((t, i) => {
             const href = toDoHref(t);
             const body = (

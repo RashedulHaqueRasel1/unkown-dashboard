@@ -39,13 +39,13 @@ async function Inbox({ searchParams }: { searchParams: PageProps<"/inbox">["sear
         {res.ok ? (
           <>
             {res.data.data.length ? (
-              <ul className="divide-y divide-ink-900/10 rounded-2xl border border-ink-900/10">
+              <ul className="divide-y divide-mist-200 card">
                 {res.data.data.map((item) => (
                   <Row key={`${item.type}-${item.id}`} item={item} now={now} />
                 ))}
               </ul>
             ) : (
-              <div className="rounded-2xl border border-ink-900/10">
+              <div className="card">
                 <EmptyState icon="inbox" title={type ? "Nothing of this kind is waiting" : "Nothing is waiting"}>
                   New applications, reviews, identity checks and withdrawals show here as they come in.
                 </EmptyState>
@@ -67,7 +67,7 @@ async function Inbox({ searchParams }: { searchParams: PageProps<"/inbox">["sear
 
 function Tabs({ current, counts }: { current: InboxType | null; counts: InboxCounts | null }) {
   return (
-    <nav aria-label="Inbox lists" className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-ink-900/10">
+    <nav aria-label="Inbox lists" className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-mist-200">
       {INBOX_TABS.map((t) => {
         const count = counts ? counts[t.value ?? "all"] : null;
         return (
@@ -77,11 +77,11 @@ function Tabs({ current, counts }: { current: InboxType | null; counts: InboxCou
             aria-current={current === t.value ? "page" : undefined}
             className={cn(
               "-mb-px inline-flex min-h-11 items-center gap-2 border-b-2 px-4 text-sm font-medium whitespace-nowrap",
-              current === t.value ? "border-pine-900 text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900",
+              current === t.value ? "border-green-500 font-semibold text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900",
             )}
           >
             {t.label}
-            {count !== null && count > 0 && <span className="rounded-full bg-sand-100 px-2 text-xs tabular text-ink-700">{count}</span>}
+            {count !== null && count > 0 && <span className="rounded-full bg-mist-100 px-2 text-xs tabular text-ink-700">{count}</span>}
           </Link>
         );
       })}

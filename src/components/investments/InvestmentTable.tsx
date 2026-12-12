@@ -1,4 +1,4 @@
-import { DataTable, EmptyState, LocalTime, StatusBadge, type Column } from "@/components/ui";
+import { DataTable, EmptyState, LocalTime, RowLead, StatusBadge, type Column } from "@/components/ui";
 import { investmentStatus, signedCents } from "@/lib/investments/labels";
 import { planLabel } from "@/lib/products/labels";
 import { formatCents } from "@/lib/utils/format";
@@ -16,24 +16,14 @@ export function InvestmentTable({ rows, empty, showInvestor = true }: { rows: In
           {
             key: "investor",
             header: "Investor",
-            cell: (i: InvestmentAdmin) => (
-              <span className="flex flex-col">
-                <span className="font-medium text-ink-900">{i.investor.name}</span>
-                <span className="text-[13px] text-ink-500">{i.product.name}</span>
-              </span>
-            ),
+            cell: (i: InvestmentAdmin) => <RowLead title={i.investor.name} subtitle={i.product.name} />,
           },
         ]
       : [
           {
             key: "product",
             header: "Product",
-            cell: (i: InvestmentAdmin) => (
-              <span className="flex flex-col">
-                <span className="font-medium text-ink-900">{i.product.name}</span>
-                <span className="text-[13px] text-ink-500">{i.product.companyName}</span>
-              </span>
-            ),
+            cell: (i: InvestmentAdmin) => <RowLead title={i.product.name} subtitle={i.product.companyName ?? undefined} icon="layers" />,
           },
         ]),
     { key: "amount", header: "Amount", cell: (i) => formatCents(i.amountCents), numeric: true },

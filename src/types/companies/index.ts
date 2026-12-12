@@ -38,8 +38,40 @@ export type DuplicateMatch = { kind: "application" | "company"; id: string; name
 
 export type ApplicationDetail = Application & { duplicates: DuplicateMatch[] };
 
+export type LegalStructure = "private_limited" | "public_limited" | "partnership" | "sole_proprietorship" | "llp" | "other";
+
+/** What an admin has checked about a company; investors see each as a tick on its page. */
+export type TrustCheck = "registration" | "tax" | "address" | "owner_identity" | "bank_account" | "financials" | "site_visit";
+
+export type SocialNetwork = "linkedin" | "facebook" | "instagram" | "youtube" | "x";
+
+export type Leader = { name: string; role: string; linkedinUrl: string | null };
+
+export type CompanyAddress = { line: string | null; city: string | null; postalCode: string | null; country: string | null };
+
+/** The trust profile: legal identity, where to reach it, who runs it, and what was checked. */
+export type CompanyTrust = {
+  legalName: string | null;
+  tagline: string | null;
+  legalStructure: LegalStructure | null;
+  tradeLicenseNumber: string | null;
+  /** Never shown to investors; they see the "tax" check instead. */
+  taxId: string | null;
+  address: CompanyAddress;
+  contactEmail: string | null;
+  contactPhone: string | null;
+  socialLinks: Partial<Record<SocialNetwork, string>>;
+  leaders: Leader[];
+  certifications: string[];
+  annualRevenueCents: number | null;
+  auditor: string | null;
+  bankName: string | null;
+  /** Admin-only. */
+  trustChecks: TrustCheck[];
+};
+
 /** What the company edits, and what investors see on its page. */
-export type CompanyProfile = {
+export type CompanyProfile = CompanyTrust & {
   id: string;
   slug: string;
   verified: boolean;
@@ -72,10 +104,11 @@ export type CompanyAdmin = CompanyProfile & {
 /** The fields an owner (and an admin) may change with A28 or A25. */
 export type ProfileChanges = Partial<
   Pick<CompanyProfile, "name" | "logoFileId" | "category" | "countries" | "foundedYear" | "employees" | "about" | "salesChannels" | "valuationCents" | "documents" | "website">
->;
+> &
+  Partial<Omit<CompanyTrust, "trustChecks">>;
 
 /** Admin-only fields (A25). */
-export type AdminCompanyChanges = Partial<Pick<CompanyProfile, "verified" | "slug" | "registrationNumber">>;
+export type AdminCompanyChanges = Partial<Pick<CompanyProfile, "verified" | "slug" | "registrationNumber" | "trustChecks">>;
 
 export type FilePurpose = "logo" | "product_image" | "document";
 

@@ -74,6 +74,18 @@ describe("company decoders", () => {
     expect(teamList({ data: [makeTeamMember()], nextCursor: null })).toEqual({ ok: true, value: [makeTeamMember()] });
     expect(teamList({ data: "x" })).toMatchObject({ ok: false });
   });
+
+  it("loads a company from before the trust profile, and drops what it doesn't know", () => {
+    const { legalName, address, socialLinks, leaders, trustChecks, certifications, ...old } = makeCompanyAdmin();
+    void [legalName, address, socialLinks, leaders, trustChecks, certifications];
+    expect(companyAdmin(old)).toMatchObject({
+      ok: true,
+      value: { legalName: null, address: { line: null, city: null, postalCode: null, country: null }, socialLinks: {}, leaders: [], trustChecks: [], certifications: [] },
+    });
+    const odd = companyAdmin({ ...makeCompanyAdmin(), socialLinks: { linkedin: "https://l.in/a", myspace: "x", x: 3 }, trustChecks: ["tax", "mind_reading"], legalStructure: "guild" });
+    expect(odd).toMatchObject({ ok: true, value: { socialLinks: { linkedin: "https://l.in/a" }, trustChecks: ["tax"], legalStructure: "other" } });
+    expect(companyAdmin({ ...makeCompanyAdmin(), socialLinks: [], trustChecks: "tax" })).toMatchObject({ ok: true, value: { socialLinks: {}, trustChecks: [] } });
+  });
 });
 
 describe("writes", () => {
@@ -100,5 +112,15 @@ describe("writes", () => {
     expect(reasonError("", false)).toBeNull();
     expect(reasonError(undefined)).toMatch(/Write a reason/);
     expect(reasonError("x".repeat(501))).toMatch(/under 500/);
+  });
+});
+
+describe("page, positional", () => {
+  it("reads the offset and the previous page's cursor when the API sends them", () => {
+    expect(page(application)({ data: [], nextCursor: "n", total: 60, prevCursor: "p", offset: 25 })).toEqual({
+      ok: true,
+      value: { data: [], nextCursor: "n", total: 60, prevCursor: "p", offset: 25 },
+    });
+    expect(page(application)({ data: [], nextCursor: null, total: 1, prevCursor: "", offset: -3 })).toMatchObject({ value: { prevCursor: null, offset: null } });
   });
 });

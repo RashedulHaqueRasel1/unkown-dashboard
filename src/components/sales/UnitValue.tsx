@@ -3,7 +3,7 @@
 import { useCandleEdit, useFormula, useRecalculate } from "@/hooks/sales/useUnitValue";
 import { FORMULA_TYPES, INTERVALS, formatUnitValue, formulaLabel, intervalLabel } from "@/lib/sales/formula";
 import { periodLabel } from "@/lib/sales/period";
-import { Button, DataTable, Dialog, EmptyState, Facts, Field, LocalTime, Notice, Panel, Select, StatusBadge, TextArea, TextInput, errorProps, type Column } from "@/components/ui";
+import { Button, DataTable, DateTimeInput, Dialog, EmptyState, Facts, Field, LocalTime, Notice, Panel, Select, StatusBadge, TextArea, TextInput, errorProps, type Column } from "@/components/ui";
 import { CodeStepFields, PreviewActions } from "@/components/shared/StepUpParts";
 import { UnitValueChart } from "./Charts";
 import { SettlementSummary } from "./SettlementSummary";
@@ -144,8 +144,8 @@ export function UnitValue({
               <Field id="formula-start" label="Starting unit value" hint="Only used before the campaign opens." error={ff.fieldErrors.startUnitValue}>
                 <TextInput id="formula-start" inputMode="decimal" className="tabular" value={ff.values.startUnitValue} onChange={(e) => ff.setValue("startUnitValue", e.target.value)} {...errorProps("formula-start", ff.fieldErrors.startUnitValue)} />
               </Field>
-              <Field id="formula-from" label="Starts (UTC)" error={ff.fieldErrors.effectiveFrom}>
-                <TextInput id="formula-from" type="datetime-local" value={ff.values.effectiveFrom} onChange={(e) => ff.setValue("effectiveFrom", e.target.value)} {...errorProps("formula-from", ff.fieldErrors.effectiveFrom)} />
+              <Field id="formula-from" label="Starts" error={ff.fieldErrors.effectiveFrom}>
+                <DateTimeInput id="formula-from" value={ff.values.effectiveFrom} onChange={(v) => ff.setValue("effectiveFrom", v)} {...errorProps("formula-from", ff.fieldErrors.effectiveFrom)} />
               </Field>
             </div>
             <Field id="formula-reason" label="Reason" hint="Goes in the audit log." error={ff.fieldErrors.reason}>
@@ -207,11 +207,11 @@ export function UnitValue({
           <>
             <p className="text-sm">Every candle in the range is worked out again with the formula in force, replacing candles edited by hand.</p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="recalc-from" label="From (UTC)" error={rc.fieldErrors.from}>
-                <TextInput id="recalc-from" type="datetime-local" value={rc.values.from} onChange={(e) => rc.setValue("from", e.target.value)} {...errorProps("recalc-from", rc.fieldErrors.from)} />
+              <Field id="recalc-from" label="From" error={rc.fieldErrors.from}>
+                <DateTimeInput id="recalc-from" value={rc.values.from} onChange={(v) => rc.setValue("from", v)} {...errorProps("recalc-from", rc.fieldErrors.from)} />
               </Field>
-              <Field id="recalc-to" label="To (UTC)" error={rc.fieldErrors.to}>
-                <TextInput id="recalc-to" type="datetime-local" value={rc.values.to} onChange={(e) => rc.setValue("to", e.target.value)} {...errorProps("recalc-to", rc.fieldErrors.to)} />
+              <Field id="recalc-to" label="To" error={rc.fieldErrors.to}>
+                <DateTimeInput id="recalc-to" value={rc.values.to} onChange={(v) => rc.setValue("to", v)} {...errorProps("recalc-to", rc.fieldErrors.to)} />
               </Field>
             </div>
             <SettleChoice id="recalc-settle" value={rc.values.settlePayouts} error={rc.fieldErrors.settlePayouts} onChange={(v) => rc.setValue("settlePayouts", v)}>

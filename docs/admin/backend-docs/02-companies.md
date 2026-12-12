@@ -159,10 +159,49 @@ app at once; there is no review for profile edits. Audit action
 `liveCampaigns` and `trackRecord` in the investor `CompanyDetail` are worked
 out from products and sales; nobody edits them.
 
+### Trust profile (migration 0014)
+
+`CompanyProfile` also carries what a real company profile has, so investors
+can see the company exists, who runs it and what was checked:
+
+```json
+{
+  "legalName": "Dhaka Tea Company Limited",
+  "tagline": "Black tea, grown and packed in Sylhet.",
+  "legalStructure": "private_limited",
+  "tradeLicenseNumber": "TRAD/DNCC/012345",
+  "taxId": "123456789012",
+  "address": { "line": "House 12, Road 5", "city": "Dhaka", "postalCode": "1212", "country": "BD" },
+  "contactEmail": "investors@dhakatea.example",
+  "contactPhone": "+8801712345678",
+  "socialLinks": { "linkedin": "https://linkedin.com/company/dhakatea" },
+  "leaders": [{ "name": "Nadia Rahman", "role": "Managing Director", "linkedinUrl": null }],
+  "certifications": ["BSTI"],
+  "annualRevenueCents": 125000000,
+  "auditor": "Rahman Rahman Huq",
+  "bankName": "BRAC Bank",
+  "trustChecks": ["registration", "tax"]
+}
+```
+
+- `legalStructure`: `private_limited`, `public_limited`, `partnership`,
+  `sole_proprietorship`, `llp` or `other`.
+- `socialLinks` keys: `linkedin`, `facebook`, `instagram`, `youtube`, `x`
+  (full `https://` addresses). Up to 12 `leaders`, 20 `certifications`.
+- `trustChecks` is **admin only** (A23, A25): `registration`, `tax`, `address`,
+  `owner_identity`, `bank_account`, `financials`, `site_visit`. A company
+  sending it in A28 gets `403 forbidden`.
+- `taxId` is seen by the company and admins only. The investor
+  `CompanyDetail` gets every other trust field (plus `registrationNumber` and
+  `website`), never `taxId`; investors see the `tax` check instead.
+- Every trust field is optional; apps decode a missing one as empty.
+
 ## A23. Create a company without an application
 
-Admin only. Body: the `CompanyProfile` fields, `registrationNumber`, and
-`{ ownerEmail, ownerName, reason }`. Same answer as A18, `201`.
+Admin only. Body: the `CompanyProfile` fields (with the trust profile),
+`registrationNumber`, optionally `verified` and `trustChecks`, and
+`{ ownerEmail, ownerName, reason }`. `name` and `category` are required.
+Same answer as A18, `201`.
 
 ## A26. Suspend and reactivate
 

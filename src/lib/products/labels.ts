@@ -1,5 +1,5 @@
 import type { BadgeTone } from "@/components/ui";
-import { formatCents, formatNumber, formatUtc, humanize } from "@/lib/utils/format";
+import { formatCents, formatNumber, formatTime, humanize } from "@/lib/utils/format";
 import type { CampaignStatus, Plan, RequestStatus, RequestType, ReviewStatus } from "@/types/products";
 
 /** Words and badge colours for products, campaigns and requests. The words carry the meaning (plan, section 8). */
@@ -67,7 +67,17 @@ const FIELD_LABELS: Record<string, string> = {
   category: "Category",
   description: "Description",
   imageFileId: "Image",
+  imageFileIds: "Images",
   plans: "Plans",
+  "round.ownContributionCents": "Own money",
+  "round.fixedReturnPercent": "Real return",
+  "round.returnMinPercent": "Range investors see, low",
+  "round.returnMaxPercent": "Range investors see, high",
+  "round.slotHours": "Slots",
+  "round.slotRates": "Slot results",
+  "round.slotTerms": "Slot ranges and reasons",
+  "round.workEndsAt": "Work ends",
+  "round.payoutAt": "Payout day",
   investorSharePercent: "Investors' share",
   "limits.minInvestmentCents": "Smallest investment",
   "limits.maxInvestmentCents": "Largest investment",
@@ -98,7 +108,7 @@ export function formatFieldValue(path: string, value: unknown): string {
     if (path.endsWith("Percent")) return `${value}%`;
     return formatNumber(value);
   }
-  if (typeof value === "string" && (path.endsWith("At") || path.endsWith("Date") || path === "period")) return Number.isNaN(Date.parse(value)) ? value : formatUtc(value);
+  if (typeof value === "string" && (path.endsWith("At") || path.endsWith("Date") || path === "period")) return Number.isNaN(Date.parse(value)) ? value : formatTime(value);
   if (Array.isArray(value)) return value.map((v) => (typeof v === "string" ? humanize(v) : JSON.stringify(v))).join(", ");
   if (typeof value === "string") return value;
   return JSON.stringify(value);

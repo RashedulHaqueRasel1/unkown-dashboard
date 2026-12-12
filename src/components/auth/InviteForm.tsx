@@ -31,10 +31,10 @@ export function InviteForm({ token, invite }: { token: string; invite: Invite })
         error={form.codeError}
         onSubmit={(code) => void form.submitCode(code)}
         beforeForm={
-          <div className="mt-5 flex flex-col items-center gap-4 rounded-xl bg-sand-50 p-4 sm:flex-row sm:items-start">
+          <div className="mt-5 flex flex-col items-center gap-4 rounded-xl bg-mist-50 p-4 sm:flex-row sm:items-start">
             <QrCode text={form.setup.otpauthUrl} label="QR code for your authenticator app" className="shrink-0" />
             <div className="min-w-0 text-sm">
-              <p className="label-mono text-ink-400">Setup key</p>
+              <p className="label-caps text-ink-400">Setup key</p>
               <p className="mt-1 font-mono text-[15px] text-ink-900 tabular" aria-label={form.setup.totpSecret}>
                 {groupsOfFour(form.setup.totpSecret).map((group, i) => (
                   <span key={i} className="mr-[0.5ch] inline-block whitespace-nowrap last:mr-0">
@@ -52,18 +52,18 @@ export function InviteForm({ token, invite }: { token: string; invite: Invite })
 
   const passwordError = form.fieldErrors.password;
   const confirmError = form.fieldErrors.confirm;
-  const whereTo = invite.kind === "admin" ? "the Vestora admin console" : `${invite.companyName ?? "your company"} on Vestora`;
+  const whereTo = invite.kind === "admin" ? "the Unisonex admin console" : `${invite.companyName ?? "your company"} on Unisonex`;
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Welcome, {invite.name}</h1>
+      <h1 className="text-2xl font-bold">Welcome, {invite.name}</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-ink-500">
         {invite.invitedBy ? `${invite.invitedBy} invited you` : "You've been invited"} to {whereTo}
         {invite.companyRole ? ` as ${invite.companyRole === "owner" ? "an owner" : "a member"}` : ""}.
       </p>
 
-      <dl className="mt-5 rounded-xl bg-sand-50 px-4 py-3 text-sm">
-        <dt className="label-mono text-ink-400">Email address</dt>
+      <dl className="mt-5 rounded-xl bg-mist-50 px-4 py-3 text-sm">
+        <dt className="label-caps text-ink-400">Email address</dt>
         <dd className="mt-1 text-ink-900">{invite.email}</dd>
       </dl>
 

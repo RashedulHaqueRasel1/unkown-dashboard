@@ -1,4 +1,4 @@
-import { array, isoDateTime, nullable, object, oneOf, string, type Decoder } from "@/lib/api/decode";
+import { array, isoDateTime, map, nullable, object, oneOf, string, type Decoder } from "@/lib/api/decode";
 import type { Actor, AuditEntry } from "@/types/audit";
 
 /** Decoders for the audit log (A14, A15) and the Actor every list uses. */
@@ -18,7 +18,8 @@ export const auditEntry: Decoder<AuditEntry> = object({
   at: isoDateTime,
   actor,
   action: string,
-  entity: object({ type: string, id: string, label: string }),
+  // `label` can be null (a thing deleted before it had a name): show its id instead.
+  entity: map(object({ type: string, id: string, label: nullable(string) }), (e) => ({ ...e, label: e.label ?? e.id })),
   companyId: nullable(string),
   changes: array(object({ field: string, before: anyValue, after: anyValue })),
   reason: nullable(string),

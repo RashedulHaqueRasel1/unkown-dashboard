@@ -5,6 +5,7 @@ import type { Permission } from "@/lib/permissions";
 import type { StaffUser } from "@/types/auth";
 import type { ActingAs } from "@/types/companies";
 import { ConsolePage } from "./ConsoleShell";
+import { ListSkeleton } from "./Skeletons";
 
 export type SignedInConsole = { user: StaffUser; actingAs: ActingAs | null };
 
@@ -24,7 +25,7 @@ type SignedInProps = {
  * <Suspense>: the screen shows `fallback` (its skeleton) while it loads, and
  * moving between screens never waits on a blank page (instant navigation).
  */
-export function SignedIn({ fallback = <PageSkeleton />, ...props }: SignedInProps & { fallback?: ReactNode }) {
+export function SignedIn({ fallback = <ListSkeleton />, ...props }: SignedInProps & { fallback?: ReactNode }) {
   return (
     <Suspense fallback={fallback}>
       <SessionCheck {...props} />
@@ -47,34 +48,20 @@ async function SessionCheck({ area, permission, children }: SignedInProps) {
 /** What the console shows while it checks who is signed in. */
 export function ConsoleSkeleton() {
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]" aria-busy="true">
-      <div className="hidden border-r border-sand-200 px-6 py-6 lg:block">
-        <Skeleton className="h-8 w-36" />
+    <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]" aria-busy="true">
+      <div className="hidden bg-navy-900 px-6 py-6 lg:block">
+        <Skeleton className="h-8 w-36 bg-navy-800" />
         <div className="mt-8 space-y-3">
           {Array.from({ length: 8 }, (_, i) => (
-            <Skeleton key={i} className="h-6 w-full" />
+            <Skeleton key={i} className="h-6 w-full bg-navy-800" />
           ))}
         </div>
       </div>
       <div>
-        <div className="h-16 border-b border-sand-200" />
-        <PageSkeleton />
+        <div className="h-16 border-b border-mist-200 bg-white" />
+        <ListSkeleton />
       </div>
       <span className="sr-only">Loading…</span>
     </div>
-  );
-}
-
-/** A screen's loading state: its title and ten grey rows, like the table that is coming (plan, section 6). */
-export function PageSkeleton() {
-  return (
-    <ConsolePage>
-      <Skeleton className="h-8 w-48" />
-      <div className="mt-6 space-y-2">
-        {Array.from({ length: 10 }, (_, i) => (
-          <Skeleton key={i} className="h-11 w-full" />
-        ))}
-      </div>
-    </ConsolePage>
   );
 }

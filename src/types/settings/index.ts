@@ -42,13 +42,17 @@ export type FeeRates = { transactionFeePercent: number; withdrawalFeePercent: nu
 /** A past or current fee change, with who made it and why. */
 export type FeeChange = FeeRates & { setBy: Actor | null; reason: string | null };
 
+/** The rates in force. `effectiveFrom` is null while the platform still runs on its launch defaults (no change saved yet). */
+export type CurrentFees = Omit<FeeRates, "effectiveFrom"> & { effectiveFrom: string | null };
+
 /** A108. The rates now, a change waiting for its start, and every change so far. */
-export type FeeSettings = { current: FeeRates; scheduled: FeeRates | null; history: FeeChange[] };
+export type FeeSettings = { current: CurrentFees; scheduled: FeeRates | null; history: FeeChange[] };
 
 /** A109. Platform rules: each one applies to what starts after the change. */
 export type RuleSettings = {
   cancelWindowMinutes: number;
   addressCoolingOffHours: number;
+  newAddressEveryHours: number;
   dataLateAfterMinutes: number;
   unusualValueFactor: number;
   companyPaymentDueDays: number;

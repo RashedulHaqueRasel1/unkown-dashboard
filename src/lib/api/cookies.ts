@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { ACT_AS_IDLE_SECONDS, parseActingAs, serializeActingAs } from "@/lib/api/acting";
-import { ACCESS_COOKIE, ACT_AS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE } from "@/lib/api/config";
+import { ACCESS_COOKIE, ACT_AS_COOKIE, REFRESH_COOKIE, STEP_UP_COOKIE, WALLET_COOKIE } from "@/lib/api/config";
 import { SESSION_COOKIES, cookieOptions, secondsUntil, sessionCookies } from "@/lib/api/tokens";
 import type { StaffSession } from "@/types/auth";
 import type { ActingAs } from "@/types/companies";
@@ -44,6 +44,20 @@ export async function saveStepUpToken(token: string, expiresAt: string) {
 /** The step-up token for an action that needs one (rule S5), or undefined when there is none. */
 export async function readStepUpToken(): Promise<string | undefined> {
   return (await cookies()).get(STEP_UP_COOKIE)?.value;
+}
+
+/** Keeps the Wallet page unlocked for its 10 minutes. */
+export async function saveWalletToken(token: string, expiresAt: string) {
+  (await cookies()).set(WALLET_COOKIE, token, cookieOptions(secondsUntil(expiresAt, Date.now(), 1)));
+}
+
+/** The Wallet page's unlock token, or undefined when the page is locked. */
+export async function readWalletToken(): Promise<string | undefined> {
+  return (await cookies()).get(WALLET_COOKIE)?.value;
+}
+
+export async function clearWalletToken() {
+  (await cookies()).delete(WALLET_COOKIE);
 }
 
 /** Starts acting as a company (flow F10). */

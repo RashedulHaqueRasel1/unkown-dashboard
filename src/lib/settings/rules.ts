@@ -12,7 +12,8 @@ type Rule = { key: RuleKey; label: string; hint: string; unit: "minutes" | "hour
 
 export const RULES: Rule[] = [
   { key: "cancelWindowMinutes", label: "Time to cancel an investment", hint: "From when the investor invests. New investments only.", unit: "minutes", min: 0, max: 1440 },
-  { key: "addressCoolingOffHours", label: "Wait before a new withdrawal address works", hint: "From when the investor adds it.", unit: "hours", min: 0, max: 168 },
+  { key: "addressCoolingOffHours", label: "Wait before a new withdrawal address works", hint: "From when the investor confirms it. 0 means right away.", unit: "hours", min: 0, max: 168 },
+  { key: "newAddressEveryHours", label: "An investor can add one new withdrawal address every", hint: "Removed addresses count too. 0 means no limit.", unit: "hours", min: 0, max: 168 },
   { key: "dataLateAfterMinutes", label: "Sales data is late after", hint: "From the end of a period. The company is emailed at most once a day.", unit: "minutes", min: 5, max: 1440 },
   { key: "unusualValueFactor", label: "Flag a sales figure as unusual at", hint: "Times the product's usual figure.", unit: "times", min: 1.1, max: 100 },
   { key: "companyPaymentDueDays", label: "Companies pay their profit share within", hint: "Days after a period ends.", unit: "days", min: 1, max: 90 },

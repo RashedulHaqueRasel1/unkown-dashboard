@@ -29,11 +29,22 @@ export const getDevices = cache((id: string): Promise<ApiResult<Device[]>> => si
 /** A74. Newest first. */
 export const getNotes = cache((id: string): Promise<ApiResult<Note[]>> => signedInRead(`${investor(id)}/notes`, listOf(note)));
 
-/** A75. Oldest first, waiting by default. */
+/** A75. Oldest first, waiting by default; the API searches (name, username, mobile, id) and filters (document, country). */
 export const getKycQueue = cache(
-  (status: Exclude<KycStatus, "not_started">, cursor: string | null): Promise<ApiResult<Page<KycQueueItem>>> => {
+  (
+    status: Exclude<KycStatus, "not_started">,
+    cursor: string | null,
+    q: string | null = null,
+    documentType: string | null = null,
+    country: string | null = null,
+    limit: number | null = null,
+  ): Promise<ApiResult<Page<KycQueueItem>>> => {
     const search = new URLSearchParams({ status });
+    if (q) search.set("q", q);
+    if (documentType) search.set("documentType", documentType);
+    if (country) search.set("country", country);
     if (cursor) search.set("cursor", cursor);
+    if (limit) search.set("limit", String(limit));
     return signedInRead(`/admin/kyc?${search}`, page(kycQueueItem));
   },
 );

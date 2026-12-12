@@ -49,6 +49,7 @@ export const adminNav: NavGroup[] = [
     label: "Investors",
     items: [
       { label: "Investors", href: "/investors", icon: "users", permission: "investor.read" },
+      { label: "Investor teams", href: "/investor-teams", icon: "users", permission: "investor.read" },
       { label: "Identity checks", href: "/identity-checks", icon: "fingerprint", permission: "kyc.review" },
     ],
   },
@@ -60,6 +61,7 @@ export const adminNav: NavGroup[] = [
       { label: "Investments", href: "/investments", icon: "briefcase", permission: "investment.read" },
       { label: "Payouts", href: "/payouts", icon: "bank", permission: "payout.run" },
       { label: "Treasury", href: "/treasury", icon: "vault", permission: "treasury.read" },
+      { label: "Wallet", href: "/wallet", icon: "key", permission: "wallet.manage" },
     ],
   },
   {
@@ -150,4 +152,11 @@ export function roleLabel(user: StaffUser, actingAs: ActingAs | null = null): st
   if (user.kind === "admin") return actingAs ? `Admin · acting as ${actingAs.name}` : "Admin";
   const role = user.companyRole === "owner" ? "Owner" : "Member";
   return user.company ? `${role} · ${user.company.name}` : role;
+}
+
+/** The line under the logo in the menu: which console this is, or whose. */
+export function consoleCaption(user: StaffUser, actingAs: ActingAs | null = null): string {
+  if (actingAs) return actingAs.name;
+  if (user.kind === "admin") return "Admin console";
+  return user.company?.name ?? "Company portal";
 }

@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { matchDeposit, reverseDeposit } from "@/actions/money/deposits";
+import { findDepositByRef, matchDeposit, reverseDeposit } from "@/actions/money/deposits";
+import { useServerAction } from "@/hooks/shared/useServerAction";
 import { useIdempotencyKey } from "@/hooks/shared/useIdempotencyKey";
 import { useStepUpForm } from "@/hooks/shared/useStepUpForm";
 import { emptyMatch, type MatchInput } from "@/lib/money/form";
 import { formatCents } from "@/lib/utils/format";
-import type { DepositAdmin } from "@/types/money";
+import type { DepositAdmin, DepositLookup } from "@/types/money";
 
 /**
  * Fixing a deposit by hand (flow F12): match coins to an investor (A85) or
@@ -69,4 +70,30 @@ export function useDepositActions({ id, match: prefill }: { id?: string; match?:
       }, [renewReverse, openReverse]),
     },
   };
+}
+
+/**
+ * "Find by reference" on Deposits: the code an investor reads out
+ * ("482U 1j3A 62") gives their deposit, the last TXID they submitted and
+ * anyone else on the same address, amount and time.
+ */
+export function useDepositLookup() {
+  const [text, setText] = useState("");
+  const [found, setFound] = useState<DepositLookup | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { run, pending } = useServerAction(findDepositByRef);
+
+  async function find(e?: { preventDefault: () => void }) {
+    e?.preventDefault();
+    setError(null);
+    const res = await run(text);
+    if (!res.ok) {
+      setFound(null);
+      setError(res.error.fields?.ref ?? res.error.message);
+      return;
+    }
+    setFound(res.data);
+  }
+
+  return { text, setText, found, error, pending, find, clear: () => (setFound(null), setError(null), setText("")) };
 }

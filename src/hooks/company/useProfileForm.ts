@@ -5,7 +5,7 @@ import { updateProfile, uploadFile } from "@/actions/company/profile";
 import { useForm } from "@/hooks/shared/useForm";
 import { useServerAction } from "@/hooks/shared/useServerAction";
 import { fileError } from "@/lib/companies/files";
-import { profileToInput, type ProfileInput } from "@/lib/companies/profile";
+import { profileEditors, profileStrength, profileToInput, type ProfileInput } from "@/lib/companies/profile";
 import type { CompanyProfile, FilePurpose, StoredFile } from "@/types/companies";
 
 /** Uploads one file (A29) after checking it here first. */
@@ -81,12 +81,6 @@ export function useProfileForm(profile: CompanyProfile) {
     [setValue, values.documents],
   );
 
-  const toggleCountry = useCallback(
-    (code: string) =>
-      setValue("countries", values.countries.includes(code) ? values.countries.filter((c) => c !== code) : [...values.countries, code]),
-    [setValue, values.countries],
-  );
-
   return {
     ...form,
     set: <K extends keyof ProfileInput>(key: K) => (value: ProfileInput[K]) => setValue(key, value),
@@ -101,6 +95,7 @@ export function useProfileForm(profile: CompanyProfile) {
     removeDocument,
     documentUploading: document.pending,
     documentError: document.error,
-    toggleCountry,
+    editors: profileEditors(values, setValue),
+    strength: profileStrength(values),
   };
 }

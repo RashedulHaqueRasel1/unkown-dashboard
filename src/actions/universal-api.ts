@@ -48,6 +48,8 @@ export interface ApiOptions {
    * docs/admin/backend-docs/00-rules.md).
    */
   stepUpToken?: string;
+  /** The Wallet page's unlock token, sent as `Wallet-Token`: every `/admin/treasury-wallets` call after the unlock. */
+  walletToken?: string;
   /**
    * The company an admin is acting as, sent as `Act-As-Company` (rule S8).
    * Without it, `/company/*` calls use the acting-as cookie when there is one.
@@ -71,7 +73,11 @@ export type ApiResult<T = unknown> =
       durationMs: number;
     };
 
-const DEFAULT_TIMEOUT_MS = 10_000;
+/**
+ * A write can take several round trips too: saving a product locks it,
+ * writes it, reads it back and audits it in one transaction.
+ */
+const DEFAULT_TIMEOUT_MS = 30_000;
 /**
  * Reads wait longer: they change nothing, and some (an investment's detail,
  * with its product's sales data) take several round trips to the database.
@@ -87,6 +93,7 @@ export async function universalApi<T = unknown>({
   timeoutMs = method === "GET" ? READ_TIMEOUT_MS : DEFAULT_TIMEOUT_MS,
   idempotencyKey,
   stepUpToken,
+  walletToken,
   actAsCompany,
   responseType = "json",
 }: ApiOptions): Promise<ApiResult<T>> {
@@ -111,6 +118,7 @@ export async function universalApi<T = unknown>({
   if (data !== undefined && !isForm) headers["Content-Type"] = "application/json";
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   if (stepUpToken) headers["Step-Up-Token"] = stepUpToken;
+  if (walletToken) headers["Wallet-Token"] = walletToken;
   if (actAsCompany) headers["Act-As-Company"] = actAsCompany;
 
   if (requireAuth) {

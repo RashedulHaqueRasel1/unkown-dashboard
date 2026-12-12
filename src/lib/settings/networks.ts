@@ -52,9 +52,9 @@ export function toNetworkChanges(input: NetworkInput, current: NetworkSetting): 
 export function networkErrors(input: NetworkInput): Record<string, string> {
   const fields: Record<string, string> = {};
   const minDeposit = parseDollarsToCents(input.minDeposit);
-  if (minDeposit === null || minDeposit === 0) fields.minDepositCents = "Enter an amount like 20.00.";
+  if (minDeposit === null || minDeposit === 0) fields.minDepositCents = "Enter an amount like 0.10 or 20.00.";
   const minWithdrawal = parseDollarsToCents(input.minWithdrawal);
-  if (minWithdrawal === null || minWithdrawal === 0) fields.minWithdrawalCents = "Enter an amount like 20.00.";
+  if (minWithdrawal === null || minWithdrawal === 0) fields.minWithdrawalCents = "Enter an amount like 0.10 or 20.00.";
   if (parseDollarsToCents(input.networkFee) === null) fields.networkFeeCents = "Enter an amount like 1.00, or 0.00.";
   if (minutes(input.typicalMinutes) === undefined) fields.typicalMinutes = "Whole minutes, from 1 to 1440, or leave it blank.";
   return fields;

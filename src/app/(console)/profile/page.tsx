@@ -22,7 +22,7 @@ async function Profile({ suspended }: { suspended: boolean }) {
   return (
     <ConsolePage>
       <PageHeader title="Company profile" meta="What investors see on your company's page. Changes show at once." />
-      <div className="mt-6 max-w-4xl">
+      <div className="mt-6">
         {res.ok ? <ProfileForm profile={res.data} readOnly={suspended} /> : <ErrorState title="Your profile didn't load" message={res.error.message} />}
       </div>
     </ConsolePage>

@@ -1,5 +1,8 @@
 /** @jest-environment jsdom */
-import { useServerAction } from "@/hooks/shared/useServerAction";
+import { STALE_RELOAD_DELAY_MS, useServerAction } from "@/hooks/shared/useServerAction";
+import { reloadOnce } from "@/lib/api/thrown";
+
+jest.mock("@/lib/api/thrown", () => ({ ...jest.requireActual("@/lib/api/thrown"), reloadOnce: jest.fn(() => true) }));
 import { act, renderHook } from "@/test/render-hook";
 import type { ActionResult } from "@/types/shared";
 
@@ -46,12 +49,33 @@ describe("useServerAction", () => {
     expect(result.current.pending).toBe(false);
   });
 
-  it("stops pending when the action throws, and rethrows", async () => {
-    const { result } = renderHook(() => useServerAction(async () => Promise.reject(new Error("boom"))));
+  it("never throws: a thrown action answers as a failed one", async () => {
+    const { result } = renderHook(() => useServerAction(async (): Promise<ActionResult<null>> => Promise.reject(new Error("boom"))));
 
+    let res: ActionResult<null> | undefined;
     await act(async () => {
-      await expect(result.current.run()).rejects.toThrow("boom");
+      res = await result.current.run();
     });
+    expect(res).toMatchObject({ ok: false, error: { code: "action_failed" } });
     expect(result.current.pending).toBe(false);
+  });
+
+  it("reloads an out-of-date page once, after saying so", async () => {
+    jest.useFakeTimers();
+    const reload = jest.mocked(reloadOnce);
+    const stale = new TypeError("Cannot read properties of null (reading 'enqueueModel')");
+    const { result } = renderHook(() => useServerAction(async (): Promise<ActionResult<null>> => Promise.reject(stale)));
+
+    let res: ActionResult<null> | undefined;
+    await act(async () => {
+      res = await result.current.run();
+    });
+    expect(res).toMatchObject({ ok: false, error: { code: "stale_page", message: expect.stringMatching(/reloading/) } });
+    expect(reload).not.toHaveBeenCalled();
+    act(() => {
+      jest.advanceTimersByTime(STALE_RELOAD_DELAY_MS);
+    });
+    expect(reload).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
   });
 });

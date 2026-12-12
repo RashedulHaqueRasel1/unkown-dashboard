@@ -66,6 +66,8 @@ describe("product decoders", () => {
     delete withoutProposal.proposedCampaign;
     expect(productAdmin(withoutProposal)).toMatchObject({ ok: true, value: { proposedCampaign: { targetCapCents: null, startsAt: null, endsAt: null } } });
     expect(productAdmin({ ...makeProduct(), campaign: { status: "nope" } })).toMatchObject({ ok: false, path: "$.campaign.status" });
+    // A draft without a forecast: the API sends null.
+    expect(productAdmin({ ...makeProduct(), forecast: null })).toMatchObject({ ok: true, value: { forecast: { minPercent: null, maxPercent: null } } });
     expect(changeRequest(makeRequest({ changes: { "limits.maxInvestmentCents": 800000 } }))).toMatchObject({ ok: true });
     expect(changeRequest({ ...makeRequest(), changes: [] })).toMatchObject({ ok: false, expected: "object", received: "array" });
     expect(changeRequest({ ...makeRequest(), current: null })).toMatchObject({ ok: false, received: "null" });

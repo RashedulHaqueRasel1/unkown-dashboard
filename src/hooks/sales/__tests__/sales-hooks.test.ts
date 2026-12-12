@@ -46,7 +46,7 @@ describe("useSalesEntry", () => {
     jest.mocked(saveSales).mockResolvedValue(ok(makeSalesRow({ period: "2026-12-02T14:00:00Z", interval: "1h" })));
     const { result } = renderHook(() => useSalesEntry("prd_1", { interval: "1h", companyId: "co_1", now: NOW, say }));
     act(() => result.current.startAdd());
-    expect(result.current.form.values.period).toBe("2026-12-02T14:00");
+    expect(result.current.form.values.period).toBe("2026-12-02T20:00");
     act(() => result.current.form.setValue("unitsSold", "12"));
     await act(() => result.current.form.submit());
     expect(saveSales).toHaveBeenCalledWith("prd_1", { period: "2026-12-02T14:00:00Z", values: expect.objectContaining({ unitsSold: "12" }), interval: "1h" }, "co_1");
@@ -262,10 +262,10 @@ describe("useRecalculate", () => {
     jest.mocked(previewRecalculate).mockResolvedValue(ok({ preview: makeSettlement(), candles: [] }));
     jest.mocked(recalculate).mockResolvedValue(ok(null));
     const { result } = renderHook(() => useRecalculate("prd_1", { from: "2026-11-03T00:00:00Z", to: "2026-12-03T00:00:00Z" }));
-    expect(result.current.form.values).toMatchObject({ from: "2026-11-03T00:00", to: "2026-12-03T00:00" });
+    expect(result.current.form.values).toMatchObject({ from: "2026-11-03T06:00", to: "2026-12-03T06:00" });
     await act(() => result.current.form.check());
     await act(() => result.current.form.submit());
-    expect(recalculate).toHaveBeenCalledWith("prd_1", expect.objectContaining({ from: "2026-11-03T00:00" }));
+    expect(recalculate).toHaveBeenCalledWith("prd_1", expect.objectContaining({ from: "2026-11-03T06:00" }));
     expect(result.current.notice).toMatch(/Recalculated/);
   });
 });

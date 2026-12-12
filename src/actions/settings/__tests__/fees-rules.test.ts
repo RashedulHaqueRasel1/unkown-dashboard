@@ -21,7 +21,7 @@ describe("updateFees", () => {
     expect(apiMock.lastCall()).toEqual({
       endpoint: "/admin/settings/fees",
       method: "PUT",
-      data: { transactionFeePercent: 3, withdrawalFeePercent: 2.5, effectiveFrom: "2099-01-01T00:00:00Z", reason: "New pricing." },
+      data: { transactionFeePercent: 3, withdrawalFeePercent: 2.5, effectiveFrom: "2098-12-31T18:00:00.000Z", reason: "New pricing." },
       stepUpToken: "stp_1",
     });
   });

@@ -4,12 +4,14 @@ import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { approveRequest, cancelRequest, closeCampaign, pauseCampaign, rejectRequest, resumeCampaign } from "@/actions/products/campaign";
 import { approveProduct, requestProductChanges } from "@/actions/products/manage";
+import { reviewProblems } from "@/lib/products/form";
+import { fieldLabel } from "@/lib/products/labels";
 import { getCorrectionPreview } from "@/actions/sales/sales";
 import { changeOutcome } from "@/hooks/products/useProductForm";
 import { useDialogForm } from "@/hooks/shared/useForm";
 import { useServerAction } from "@/hooks/shared/useServerAction";
 import { useStepUpForm } from "@/hooks/shared/useStepUpForm";
-import { fromUtcInput } from "@/lib/products/form";
+import { fromZoneInput } from "@/lib/utils/time";
 import type { CampaignChange, ChangeRequest, ProductAdmin } from "@/types/products";
 import type { SettlementPreview } from "@/types/sales";
 
@@ -110,7 +112,7 @@ export function useProductReview(productId: string) {
   const approve = useDialogForm(
     useCallback(
       (v: { startsAt: string; reason: string }) => {
-        const startsAt = v.startsAt.trim() ? fromUtcInput(v.startsAt) : null;
+        const startsAt = v.startsAt.trim() ? fromZoneInput(v.startsAt) : null;
         if (v.startsAt.trim() && !startsAt) return Promise.resolve({ ok: false as const, error: { code: "validation_failed", message: "Choose a date and time.", fields: { startsAt: "Choose a date and time." } } });
         return approveProduct(productId, { startsAt, reason: v.reason });
       },
@@ -127,6 +129,8 @@ export function useProductReview(productId: string) {
 
   return {
     approve,
+    /** What the API said is missing from the product when approving: shown as a list in the dialog. */
+    approveProblems: reviewProblems(approve.fieldErrors, fieldLabel),
     changes,
     addComment: () => setValue("comments", [...values.comments, { field: "", message: "" }]),
     setComment: (index: number, part: "field" | "message", value: string) =>

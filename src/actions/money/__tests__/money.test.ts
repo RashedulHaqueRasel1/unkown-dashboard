@@ -1,4 +1,4 @@
-import { matchDeposit, reverseDeposit } from "@/actions/money/deposits";
+import { findDepositByRef, matchDeposit, reverseDeposit } from "@/actions/money/deposits";
 import { approveWithdrawal, approveWithdrawals, holdWithdrawal, rejectWithdrawal, releaseWithdrawalHold } from "@/actions/money/withdrawals";
 import { updateNetwork } from "@/actions/settings/networks";
 import { networkInput } from "@/lib/settings/networks";
@@ -114,5 +114,44 @@ describe("network setting action", () => {
     await expect(updateNetwork(current, { ...networkInput(current), minDeposit: "x", reason: "" })).resolves.toMatchObject({ error: { fields: { minDepositCents: expect.any(String), reason: expect.any(String) } } });
     await expect(updateNetwork(current, { ...networkInput(current), reason: "x" })).resolves.toMatchObject({ error: { message: "Nothing has changed yet." } });
     expect(apiMock.callCount()).toBe(calls);
+  });
+});
+
+describe("find a deposit by reference", () => {
+  useApiMock();
+
+  it("cleans the code, asks the API and decodes the answer", async () => {
+    apiMock.succeedsWith({
+  id: "dr_1",
+  refCode: "482U1j3A62",
+  investor: { id: "inv_1", name: "Ayesha" },
+  asset: "USDT",
+  network: "TRC20",
+  address: "TJRabPrwbZy45sbavfcjinPJC18kjpRTv8",
+  amountCents: 10000,
+  status: "expired",
+  createdAt: "2026-12-11T10:00:00.000Z",
+  expiresAt: "2026-12-11T10:10:00.000Z",
+  lastTxHash: "ab".repeat(32),
+  submitTries: 2,
+  failCode: "needs_review",
+  review: { id: "un_1", status: "unmatched", claimNote: "Same address, amount and time as: ref Q7wz9K2p (dr_2).", amountCents: 10000, receivedAt: "2026-12-11T10:05:00.000Z" },
+  others: [{ id: "dr_2", refCode: "Q7wz9K2p", investor: { id: "inv_2", name: "Rafi" }, status: "open", createdAt: "2026-12-11T10:01:00.000Z" }],
+});
+    await expect(findDepositByRef(" 482U 1j3A-62 ")).resolves.toMatchObject({
+      ok: true,
+      data: { refCode: "482U1j3A62", paidAt: null, explorerUrl: null, depositId: null, review: { id: "un_1" }, others: [{ refCode: "Q7wz9K2p", lastTxHash: null }] },
+    });
+    expect(apiMock.lastCall()).toEqual({ endpoint: "/admin/deposits/lookup?ref=482U1j3A62", method: "GET", data: undefined });
+  });
+
+  it("checks the code first", async () => {
+    const calls = apiMock.callCount();
+    await expect(findDepositByRef("482U")).resolves.toMatchObject({ ok: false, error: { fields: { ref: expect.any(String) } } });
+    await expect(findDepositByRef("482U1j3A62!")).resolves.toMatchObject({ ok: false });
+    await expect(findDepositByRef(undefined as never)).resolves.toMatchObject({ ok: false });
+    expect(apiMock.callCount()).toBe(calls);
+    apiMock.failsWith({ code: "not_found", message: "No deposit has this reference code." }, 404);
+    await expect(findDepositByRef("482U1j3A62")).resolves.toMatchObject({ ok: false, error: { code: "not_found" } });
   });
 });

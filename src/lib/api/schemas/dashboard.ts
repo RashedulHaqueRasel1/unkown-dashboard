@@ -12,29 +12,33 @@ const CAMPAIGN = ["scheduled", "live", "paused", "fully_funded", "closed", "comp
  * would read as "nothing waiting". A broken late-data or campaign row is left
  * out rather than hiding the dashboard.
  */
+export const dashboardWaiting: Decoder<AdminDashboard["waiting"]> = object({
+  applications: integer,
+  productReviews: integer,
+  requests: integer,
+  companyPauses: integer,
+  kyc: integer,
+  withdrawals: integer,
+  stuckPayouts: integer,
+});
+
+export const dashboardAttention: Decoder<AdminDashboard["attention"]> = object({
+  dataLate: withDefault(array(object({ productId: string, name: string, companyId, lateSince: isoDateTime }), { skipInvalid: true }), []),
+  unansweredOver48h: count,
+  depositsConfirmingOver1h: count,
+  oldestWaiting: withDefault(nullable(object({ kind: string, id: string, since: isoDateTime })), null),
+  reserveLow: withDefault(boolean, false),
+  companiesBehind: count,
+  ledgerBalanced: withDefault(nullable(boolean), null),
+});
+
 export const adminDashboard: Decoder<AdminDashboard> = object({
   investedNowCents: integer,
   investorCount: integer,
   todayDepositsCents: integer,
   todayWithdrawalsCents: integer,
-  waiting: object({
-    applications: integer,
-    productReviews: integer,
-    requests: integer,
-    companyPauses: integer,
-    kyc: integer,
-    withdrawals: integer,
-    stuckPayouts: integer,
-  }),
-  attention: object({
-    dataLate: withDefault(array(object({ productId: string, name: string, companyId, lateSince: isoDateTime }), { skipInvalid: true }), []),
-    unansweredOver48h: count,
-    depositsConfirmingOver1h: count,
-    oldestWaiting: withDefault(nullable(object({ kind: string, id: string, since: isoDateTime })), null),
-    reserveLow: withDefault(boolean, false),
-    companiesBehind: count,
-    ledgerBalanced: withDefault(nullable(boolean), null),
-  }),
+  waiting: dashboardWaiting,
+  attention: dashboardAttention,
   liveCampaigns: withDefault(
     array(
       object({

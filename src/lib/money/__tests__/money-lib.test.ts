@@ -1,4 +1,4 @@
-import { amountTypedError, batchSummary, emptyMatch, holdNoteError, investorReasonError, isTxHash, matchErrors, toMatch } from "@/lib/money/form";
+import { amountTypedError, approvedMessage, batchSummary, emptyMatch, holdNoteError, investorReasonError, isTxHash, matchErrors, toMatch, cleanRefCode, formatRefCode } from "@/lib/money/form";
 import { canApproveInBatch, coinOn, depositStatus, flagTone, networkName, reviewStatus, shorten, withdrawalWaitTone } from "@/lib/money/labels";
 import { DEPOSIT_QUERY, WITHDRAWAL_QUERY, investorMoneySearch, moneySearch } from "@/lib/money/query";
 import { closesPair, limitsText, networkErrors, networkInput, openText, toNetworkChanges } from "@/lib/settings/networks";
@@ -92,6 +92,12 @@ describe("money forms", () => {
 
   it("sums up a batch approval", () => {
     expect(batchSummary([{ id: "wd_1", ok: true, code: null }])).toBe("Approved 1 withdrawal.");
+    expect(batchSummary([{ id: "wd_1", ok: true, code: "not_sent_over_limit" }, { id: "wd_2", ok: true, code: "not_sent_odd" }])).toBe(
+      "Approved 2 withdrawals. Not sent by itself, send from the Wallet page: wd_1 (over the auto-send limit), wd_2 (the server couldn't send it).",
+    );
+    expect(approvedMessage(4900, null)).toBe("Approved. Send $49.00 from the Wallet page.");
+    expect(approvedMessage(4900, { sent: true, txHash: "abc" })).toMatch(/Approved and sent: \$49.00 .*abc/);
+    expect(approvedMessage(4900, { sent: false, message: "No payout key." })).toBe("Approved, but not sent: No payout key. Send it from the Wallet page.");
     expect(
       batchSummary([
         { id: "wd_1", ok: true, code: null },
@@ -141,5 +147,14 @@ describe("network settings", () => {
     expect(openText({ depositsOpen: true, withdrawalsOpen: false })).toBe("Withdrawals paused");
     expect(openText({ depositsOpen: false, withdrawalsOpen: true })).toBe("Deposits paused");
     expect(limitsText(current)).toBe("Min $20.00 in, $20.00 out · network fee $1.00");
+  });
+});
+
+describe("reference codes", () => {
+  it("cleans what the admin types and groups it like the investor sees it", () => {
+    expect(cleanRefCode(" 482U 1j3A-62 ")).toBe("482U1j3A62");
+    expect(cleanRefCode("482U")).toBeNull();
+    expect(cleanRefCode("482U1j3A62xyz")).toBeNull();
+    expect(formatRefCode("482U1j3A62")).toBe("482U 1j3A 62");
   });
 });

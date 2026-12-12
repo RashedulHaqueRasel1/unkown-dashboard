@@ -43,7 +43,7 @@ export function Dialog({
       onClose={onClose}
       aria-labelledby={titleId}
       className={cn(
-        "m-auto w-[calc(100vw-2rem)] rounded-2xl border border-ink-900/10 bg-white p-0 text-ink-700 shadow-lift backdrop:bg-pine-950/40",
+        "m-auto w-[calc(100vw-2rem)] card p-0 text-ink-700 shadow-lift backdrop:bg-navy-950/40",
         wide ? "max-w-xl" : "max-w-md",
       )}
     >
@@ -52,7 +52,7 @@ export function Dialog({
           <h2 id={titleId} className="text-lg font-semibold">
             {title}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-xl text-ink-500 hover:bg-sand-50 hover:text-ink-900">
+          <button type="button" onClick={onClose} aria-label="Close" className="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-xl text-ink-500 hover:bg-mist-50 hover:text-ink-900">
             <Icon name="x" className="size-5" />
           </button>
         </div>

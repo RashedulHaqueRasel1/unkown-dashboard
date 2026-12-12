@@ -30,7 +30,7 @@ export function FeeSettings({ settings, now }: { settings: Fees; now: number }) 
           items={[
             { label: "Transaction fee", value: `${formatPercent(current.transactionFeePercent)} of the profit at payout` },
             { label: "Withdrawal fee", value: `${formatPercent(current.withdrawalFeePercent)} of the profit part of a withdrawal` },
-            { label: "Since", value: <LocalTime iso={current.effectiveFrom} /> },
+            { label: "Since", value: current.effectiveFrom ? <LocalTime iso={current.effectiveFrom} /> : "Launch rates, never changed" },
             { label: "Network fee", value: "Set per coin and network below. Always paid by the investor." },
           ]}
         />
@@ -82,7 +82,7 @@ export function FeeSettings({ settings, now }: { settings: Fees; now: number }) 
             ))}
             <Field id="fees-starts" label="Starts">
               <Select id="fees-starts" value={f.values.starts} onChange={(e) => f.setValue("starts", e.target.value === "now" ? "now" : "later")}>
-                <option value="later">On a later day, at 00:00 UTC</option>
+                <option value="later">On a later day, at 00:00 Bangladesh time</option>
                 <option value="now">Now</option>
               </Select>
             </Field>

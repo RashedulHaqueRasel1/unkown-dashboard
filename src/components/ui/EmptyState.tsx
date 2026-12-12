@@ -18,10 +18,10 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("flex flex-col items-center px-6 py-12 text-center", className)}>
-      <span className="flex size-12 items-center justify-center rounded-xl border border-sand-200 text-ink-900">
+      <span className="flex size-12 items-center justify-center rounded-xl bg-green-50 text-green-700">
         <Icon name={icon} className="size-6" />
       </span>
-      <h2 className="mt-4 text-lg font-medium text-ink-900">{title}</h2>
+      <h2 className="mt-4 text-lg font-bold text-ink-900">{title}</h2>
       {children && <p className="mt-1.5 max-w-sm text-sm text-ink-500">{children}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>

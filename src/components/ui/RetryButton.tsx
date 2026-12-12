@@ -14,7 +14,7 @@ export function RetryButton({ label = "Try again", className }: { label?: string
       onClick={refresh}
       disabled={pending}
       className={cn(
-        "inline-flex h-11 items-center justify-center gap-2 rounded-full border border-ink-900/20 px-5 text-sm font-semibold text-ink-900 transition-colors hover:border-ink-900 disabled:cursor-wait disabled:opacity-70",
+        "inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-mist-300 px-5 text-sm font-semibold text-ink-900 transition-colors hover:border-ink-900 disabled:cursor-wait disabled:opacity-70",
         className,
       )}
     >

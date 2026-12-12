@@ -1,5 +1,5 @@
 import type { BadgeTone } from "@/components/ui";
-import type { ApplicationStatus, TeamMember } from "@/types/companies";
+import type { ApplicationStatus, LegalStructure, TeamMember, TrustCheck } from "@/types/companies";
 import type { CompanyStatus } from "@/types/auth";
 
 /** Words and badge colours for company statuses. The words carry the meaning (plan, section 8). */
@@ -69,3 +69,29 @@ export function categoryOptions(current: string, humanize: (id: string) => strin
 
 /** An application waiting this many days shows in red (flow F2). */
 export const APPLICATION_LATE_DAYS = 3;
+
+/** The legal forms a company can take, as the API stores them. */
+export const LEGAL_STRUCTURES: { value: LegalStructure; label: string }[] = [
+  { value: "private_limited", label: "Private limited company" },
+  { value: "public_limited", label: "Public limited company" },
+  { value: "partnership", label: "Partnership" },
+  { value: "sole_proprietorship", label: "Sole proprietorship" },
+  { value: "llp", label: "Limited liability partnership" },
+  { value: "other", label: "Other" },
+];
+
+export const legalStructureLabel = (value: string | null) => LEGAL_STRUCTURES.find((s) => s.value === value)?.label ?? null;
+
+/**
+ * What an admin checks before investors see a tick for it on the company
+ * page (flow F3). Only admins set these; the owner sees them read-only.
+ */
+export const TRUST_CHECKS: { value: TrustCheck; label: string; hint: string }[] = [
+  { value: "registration", label: "Company registration", hint: "Registration number and trade license match the registrar." },
+  { value: "tax", label: "Tax registration", hint: "TIN, BIN or VAT number checked. Investors never see the number." },
+  { value: "address", label: "Head office address", hint: "Address confirmed with a utility bill, lease or visit." },
+  { value: "owner_identity", label: "Owner's identity", hint: "The owner's national ID or passport checked." },
+  { value: "bank_account", label: "Business bank account", hint: "The account is in the company's own name." },
+  { value: "financials", label: "Financial statements", hint: "Last year's accounts or bank statements reviewed." },
+  { value: "site_visit", label: "Site visit", hint: "Someone from the team visited the office or factory." },
+];

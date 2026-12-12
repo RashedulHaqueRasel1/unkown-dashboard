@@ -1,7 +1,7 @@
 import { universalApi, type HttpMethod } from "@/actions/universal-api";
 import { checked } from "@/lib/api/contract";
 import { isApiConfigured } from "@/lib/api/config";
-import { readStepUpToken } from "@/lib/api/cookies";
+import { readStepUpToken, readWalletToken } from "@/lib/api/cookies";
 import type { Decoder } from "@/lib/api/decode";
 import { errors } from "@/lib/api/errors";
 import type { ActionResult, ApiError } from "@/types/shared";
@@ -15,7 +15,7 @@ const messages: Record<string, string> = {
   not_found: "This no longer exists. It may have been removed.",
   company_suspended: "This company is suspended. You can view, not change.",
   already_decided: "Someone has already decided this. Refresh to see what happened.",
-  email_in_use: "This email already belongs to a Vestora staff account, maybe on another company's team.",
+  email_in_use: "This email already belongs to a Unisonex staff account, maybe on another company's team.",
   last_owner: "A company needs at least one owner. Make someone else owner first.",
   cannot_remove_self: "You can't remove yourself. Ask another owner.",
   act_as_company_required: "Choose a company to act as first.",
@@ -25,6 +25,12 @@ const messages: Record<string, string> = {
   invalid_campaign_status: "The campaign can't do that in its current state. Refresh to see where it is.",
   campaign_ended: "This campaign's closing date has passed. Move the closing date first.",
   step_up_required: "Enter the code from your authenticator app to do this.",
+  wallet_locked: "The Wallet page locked itself after 10 minutes. Enter your authenticator code to open it again.",
+  being_signed: "Another admin is sending this withdrawal right now. Wait 10 minutes before trying.",
+  not_awaiting_signature: "This withdrawal isn't waiting to be sent any more. Refresh to see what happened.",
+  tx_already_used: "This transaction ID is already recorded for another withdrawal.",
+  unknown_wallet: "TronLink sent from an address that isn't an active hot wallet on this page.",
+  duplicate_address: "This address is already on the list.",
   period_locked: "A payout already used this period, so it can't change directly. Ask for a correction instead.",
   period_in_future: "This period hasn't ended yet. Add its data once it has.",
   period_not_aligned: "Choose the start of a period: a whole hour, or a day.",
@@ -57,14 +63,16 @@ export async function apiWrite<T>(
   method: HttpMethod,
   data: unknown,
   decode: Decoder<T>,
-  options: { actAsCompany?: string; stepUp?: boolean; idempotencyKey?: string } = {},
+  options: { actAsCompany?: string; stepUp?: boolean; idempotencyKey?: string; wallet?: boolean } = {},
 ): Promise<ActionResult<T>> {
   if (!isApiConfigured()) return { ok: false, error: errors.notConfigured() };
-  const { stepUp, ...rest } = options;
+  const { stepUp, wallet, ...rest } = options;
   // Rule S5: the token from A6 lives in an HttpOnly cookie; without one the API answers step_up_required and the screen asks for a code.
   const stepUpToken = stepUp ? await readStepUpToken() : undefined;
+  // The Wallet page's own 10-minute unlock; without it the API answers wallet_locked.
+  const walletToken = wallet ? await readWalletToken() : undefined;
   const res = checked(
-    await universalApi({ endpoint, method, data, ...rest, ...(stepUpToken ? { stepUpToken } : {}) }),
+    await universalApi({ endpoint, method, data, ...rest, ...(stepUpToken ? { stepUpToken } : {}), ...(walletToken ? { walletToken } : {}) }),
     decode,
     `${method} ${endpoint}`,
   );

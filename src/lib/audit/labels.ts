@@ -41,6 +41,8 @@ export function entityHref(e: Pick<AuditEntry, "entity" | "companyId">, portal: 
       return `/applications/${id}`;
     case "investor":
       return `/investors/${id}`;
+    case "InvestorTeam":
+      return `/investor-teams/${id}`;
     case "investment":
       return `/investments/${id}`;
     case "deposit":

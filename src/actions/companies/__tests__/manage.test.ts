@@ -14,12 +14,12 @@ const viewer = jest.mocked(getViewer);
 
 describe("createCompany", () => {
   useApiMock();
-  const input = { ...emptyProfileInput(), name: "SunHarvest Ltd", registrationNumber: " C-1 ", ownerEmail: "Nadia@Sun.example", ownerName: "Nadia", reason: "Met at a trade fair." };
+  const input = { ...emptyProfileInput(), name: "SunHarvest Ltd", category: "agriculture", verified: true, trustChecks: ["registration" as const], registrationNumber: " C-1 ", ownerEmail: "Nadia@Sun.example", ownerName: "Nadia", reason: "Met at a trade fair." };
 
   it("checks every field first", async () => {
-    await expect(createCompany({ ...emptyProfileInput(), registrationNumber: "", ownerEmail: "x", ownerName: "", reason: "" })).resolves.toMatchObject({
+    await expect(createCompany({ ...emptyProfileInput(), verified: false, trustChecks: [], registrationNumber: "", ownerEmail: "x", ownerName: "", reason: "" })).resolves.toMatchObject({
       ok: false,
-      error: { fields: { name: expect.any(String), registrationNumber: expect.any(String), ownerEmail: expect.any(String), ownerName: expect.any(String), reason: expect.any(String) } },
+      error: { fields: { name: expect.any(String), category: expect.any(String), registrationNumber: expect.any(String), ownerEmail: expect.any(String), ownerName: expect.any(String), reason: expect.any(String) } },
     });
     expect(apiMock.callCount()).toBe(0);
   });
@@ -30,7 +30,7 @@ describe("createCompany", () => {
     expect(apiMock.lastCall()).toMatchObject({
       endpoint: "/admin/companies",
       method: "POST",
-      data: { name: "SunHarvest Ltd", registrationNumber: "C-1", ownerEmail: "nadia@sun.example", ownerName: "Nadia", reason: "Met at a trade fair.", countries: [] },
+      data: { name: "SunHarvest Ltd", category: "agriculture", verified: true, trustChecks: ["registration"], registrationNumber: "C-1", ownerEmail: "nadia@sun.example", ownerName: "Nadia", reason: "Met at a trade fair.", countries: [] },
     });
   });
 });
@@ -44,6 +44,8 @@ describe("updateCompanyAdmin", () => {
     expect(apiMock.lastCall()).toEqual({ endpoint: "/admin/companies/co_1", method: "PATCH", data: { verified: false, reason: "Documents expired." } });
     await updateCompanyAdmin("co_1", { slug: "dhaka-tea", registrationNumber: " C-2 ", reason: "Typo." });
     expect(apiMock.lastCall()).toMatchObject({ data: { slug: "dhaka-tea", registrationNumber: "C-2", reason: "Typo." } });
+    await updateCompanyAdmin("co_1", { trustChecks: ["registration", "site_visit"], reason: "Visited the factory." });
+    expect(apiMock.lastCall()).toMatchObject({ data: { trustChecks: ["registration", "site_visit"], reason: "Visited the factory." } });
   });
 
   it("checks the address name, registration number and reason", async () => {

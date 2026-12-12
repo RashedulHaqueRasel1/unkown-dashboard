@@ -1,7 +1,8 @@
+import type { TeamAdmin } from "@/types/investor-teams";
 import type { AuditEntry } from "@/types/audit";
 import type { AuthenticatorSetup, Invite, LoginChallenge, StaffSession, StaffUser } from "@/types/auth";
 import type { Application, ApplicationDetail, CompanyAdmin, CompanyProfile, StoredFile, TeamMember } from "@/types/companies";
-import type { Campaign, ChangeRequest, ProductAdmin } from "@/types/products";
+import type { Campaign, ChangeRequest, ProductAdmin, RoundTerms } from "@/types/products";
 import type { ProductUpdate, Question } from "@/types/content";
 import type { ActAsLink, Device, InvestorAdmin, InvestorRow, KycQueueItem, KycReview, Note, RejectReason } from "@/types/investors";
 import type { AdminCandle, SalesImport, SalesRow, SettlementPreview, UnitValueFormula } from "@/types/sales";
@@ -12,6 +13,7 @@ import type { SentMessage } from "@/types/messages";
 import type { ApiError } from "@/types/shared";
 import type { InvestmentDetail, PayoutPreview } from "@/types/investments";
 import type { CompanyFunding, LedgerEntry, Treasury } from "@/types/treasury";
+import type { Overview } from "@/types/overview";
 
 /**
  * Builders for test data: each gives a valid default, in the API's shape
@@ -159,6 +161,21 @@ export function makeProfile(overrides: Partial<CompanyProfile> = {}): CompanyPro
     documents: [{ fileId: "fil_9", title: "Company registration" }],
     registrationNumber: "C-118220",
     website: "https://dhakatea.example",
+    legalName: "Dhaka Tea Company Limited",
+    tagline: "Black tea, grown and packed in Sylhet.",
+    legalStructure: "private_limited",
+    tradeLicenseNumber: "TRAD/DNCC/012345",
+    taxId: "123456789012",
+    address: { line: "House 12, Road 5", city: "Dhaka", postalCode: "1212", country: "BD" },
+    contactEmail: "investors@dhakatea.example",
+    contactPhone: "+8801712345678",
+    socialLinks: { linkedin: "https://linkedin.com/company/dhakatea" },
+    leaders: [{ name: "Nadia Rahman", role: "Managing Director", linkedinUrl: null }],
+    certifications: ["BSTI"],
+    annualRevenueCents: 125000000,
+    auditor: "Rahman Rahman Huq",
+    bankName: "BRAC Bank",
+    trustChecks: ["registration", "tax"],
     productCount: 3,
     raisedCents: 6000000,
     createdAt: "2026-11-01T09:00:00Z",
@@ -226,10 +243,12 @@ export function makeProduct(overrides: Partial<ProductAdmin> = {}): ProductAdmin
     name: "Premium tea blend",
     imageFileId: "fil_4",
     imageUrl: "https://cdn.example/p/123.jpg",
+    images: [{ fileId: "fil_4", url: "https://cdn.example/p/123.jpg" }],
+    companyDebtCents: 0,
     category: "food_and_drink",
     description: "A black tea blend grown in Sylhet and sold in 340 shops.",
-    plans: ["high_risk", "low_risk"],
-    investorSharePercent: 40,
+    plans: ["low_risk"],
+    investorSharePercent: null,
     limits: { minInvestmentCents: 5000, maxInvestmentCents: 500000 },
     forecast: { minPercent: 4, maxPercent: 7 },
     metrics: { priceCents: 500, marginPercent: 18, stockInMarket: 3150 },
@@ -237,6 +256,8 @@ export function makeProduct(overrides: Partial<ProductAdmin> = {}): ProductAdmin
     documents: [{ fileId: "fil_9", title: "2025 accounts" }],
     campaign: makeCampaign(),
     proposedCampaign: { targetCapCents: null, startsAt: null, endsAt: null },
+    fundingModel: "round",
+    round: makeRoundTerms(),
     reviewComments: [],
     openRequests: [],
     submittedAt: "2026-11-15T10:00:00Z",
@@ -244,6 +265,49 @@ export function makeProduct(overrides: Partial<ProductAdmin> = {}): ProductAdmin
     createdAt: "2026-11-14T09:00:00Z",
     ...overrides,
   };
+}
+
+/**
+ * A Low risk funding round, the plan's example: $20,000 of the company's own,
+ * raising $30,000 from 6 to 15 Dec at a fixed 6.5%, work to 30 Dec, paid 31 Dec.
+ */
+export function makeRoundTerms(overrides: Partial<RoundTerms> = {}): RoundTerms {
+  return {
+    plan: "low_risk",
+    ownContributionCents: 2000000,
+    fixedReturnPercent: 6.5,
+    returnMinPercent: 5,
+    returnMaxPercent: 8,
+    slotTerms: [],
+    slotHours: [],
+    slotRates: [],
+    workEndsAt: "2026-12-30T23:59:00Z",
+    payoutAt: "2026-12-31T09:00:00Z",
+    money: {
+      raisedCents: 3000000,
+      releasedAt: null,
+      releasedCents: 0,
+      repaidCents: 0,
+      runningCents: 3000000,
+      owedCents: 3195000,
+      cashCents: 3000000,
+      shortCents: 195000,
+      reserveCents: 0,
+      debtCents: 0,
+    },
+    ...overrides,
+  };
+}
+
+export function makeRoundProduct(overrides: Partial<ProductAdmin> = {}): ProductAdmin {
+  return makeProduct({
+    fundingModel: "round",
+    plans: ["low_risk"],
+    forecast: { minPercent: null, maxPercent: null },
+    campaign: makeCampaign({ targetCapCents: 3000000, poolCents: 3000000, startsAt: "2026-12-06T00:00:00Z", endsAt: "2026-12-15T23:59:00Z" }),
+    round: makeRoundTerms(),
+    ...overrides,
+  });
 }
 
 /** A draft: no campaign yet, with the company's proposed target and dates. */
@@ -497,6 +561,7 @@ export function makeWithdrawal(overrides: Partial<WithdrawalAdmin> = {}): Withdr
     decidedAt: null,
     rejectionReason: null,
     holdNote: null,
+    send: null,
     ...overrides,
   };
 }
@@ -591,6 +656,11 @@ export function makeTreasury(overrides: Partial<Treasury> = {}): Treasury {
     platformCosts: { lowRiskProtectionCents: 41000, notRecoveredCents: 2300, underpaidSettlementsCents: 4210 },
     companiesBehind: [{ companyId: "co_1", name: "Dhaka Tea Co", outstandingCents: 18600, oldestDueAt: "2026-11-24T00:00:00Z" }],
     reserveLow: false,
+    roundExposureCents: 0,
+    reserveShort: false,
+    reserveByTx: false,
+    adminWallet: null,
+    companies: [],
     checks: { balanced: true, differenceCents: 0, checkedAt: "2026-12-01T15:00:00Z" },
     ...overrides,
   };
@@ -605,6 +675,9 @@ export function makeFunding(overrides: Partial<CompanyFunding> = {}): CompanyFun
     receivedCents: 1841400,
     outstandingCents: 18600,
     byProduct: [{ productId: "prd_1", name: "Premium tea blend", sentCents: 3000000, profitShareDueCents: 1012000, receivedCents: 993400, outstandingCents: 18600, dueThrough: "2026-11-24T00:00:00Z" }],
+    rounds: [],
+    roundDebtCents: 0,
+    balanceCents: 0,
     entries: [makeLedgerEntry({ type: "company_sent", from: "reserve_fund", to: "company:co_1", amountCents: 3000000, companyId: "co_1" })],
     ...overrides,
   };
@@ -620,7 +693,7 @@ export function makeFees(overrides: Partial<FeeSettings> = {}): FeeSettings {
 }
 
 export function makeRules(overrides: Partial<RuleSettings> = {}): RuleSettings {
-  return { cancelWindowMinutes: 15, addressCoolingOffHours: 24, dataLateAfterMinutes: 60, unusualValueFactor: 3, companyPaymentDueDays: 7, reserveAlertBelowCents: 1000000, ...overrides };
+  return { cancelWindowMinutes: 15, addressCoolingOffHours: 24, newAddressEveryHours: 4, dataLateAfterMinutes: 60, unusualValueFactor: 3, companyPaymentDueDays: 7, reserveAlertBelowCents: 1000000, ...overrides };
 }
 
 export function makeSentMessage(overrides: Partial<SentMessage> = {}): SentMessage {
@@ -690,6 +763,130 @@ export function makeCompanyDashboard(overrides: Partial<CompanyDashboard> = {}):
     investorCount: 214,
     paidToInvestorsCents: 1860000,
     products: [{ id: "prd_1", name: "Premium tea blend", reviewStatus: "approved", campaignStatus: "live", poolCents: 3200000, targetCapCents: 5000000, endsAt: "2026-12-05T13:00:00Z" }],
+    ...overrides,
+  };
+}
+
+/** The live Overview as the API answers it: every field set, one of each list. */
+export function makeOverview(overrides: Partial<Overview> = {}): Overview {
+  const flow = (cents: number, count: number) => ({ cents, count });
+  const round = { productId: "prd_1", name: "Tea Garden", companyName: "Green Leaf", plan: "low_risk", status: "live", at: "2026-12-12T10:00:00Z", poolCents: 50000, targetCapCents: 100000 };
+  return {
+    generatedAt: "2026-12-10T15:30:00Z",
+    version: 7,
+    range: "today",
+    window: { from: "2026-12-09T18:00:00Z", to: "2026-12-10T15:30:00Z", stepMs: 3_600_000 },
+    totals: {
+      investors: 19,
+      activeInvestors: 2,
+      repeatInvestors: 1,
+      frozenInvestors: 1,
+      kyc: { not_started: 11, pending: 1, approved: 6, rejected: 1 },
+      companies: 5,
+      activeCompanies: 5,
+      suspendedCompanies: 0,
+      rounds: { comingSoon: 2, live: 2, inProgress: 0, finished: 0 },
+    },
+    money: {
+      reserveFundCents: 500000,
+      reserveAlertBelowCents: 1000000,
+      roundExposureCents: 5100,
+      walletsCents: 900000,
+      owedToInvestorsCents: 600000,
+      freeReserveCents: 300000,
+      reserveBacked: false,
+      reserveState: "low",
+      investorWalletsCents: 1518398,
+      investorAvailableCents: 1429898,
+      investorPendingCents: 88500,
+      runningInvestmentsCents: 60000,
+      platformRevenueCents: 106,
+      expensesAllTimeCents: 25000,
+      companiesOweCents: 5100,
+      adminOwesCompaniesCents: 0,
+      debtToReserveCents: 0,
+      ledger: { balanced: true, differenceCents: 0, checkedAt: "2026-12-10T15:00:00Z" },
+    },
+    cashIn: { pendingCents: 10000, pendingCount: 1, stuckOver1h: 0 },
+    cashOut: { waitingReview: flow(20000, 1), onHold: flow(0, 0), approvedToSend: flow(0, 0) },
+    period: {
+      invested: flow(60000, 2),
+      deposits: flow(10000, 1),
+      withdrawals: flow(5000, 1),
+      payouts: flow(0, 0),
+      netFlowCents: 5000,
+      investors: 1,
+      newInvestors: 1,
+      firstTimeInvestors: 1,
+      averageInvestmentCents: 30000,
+      byPlan: [{ plan: "low_risk", cents: 40000, count: 1 }, { plan: "high_risk", cents: 20000, count: 1 }],
+      slots: [{ slotHours: 4, cents: 20000, count: 1 }],
+      cancelled: 0,
+      investorProfitCents: 0,
+      investorLossCents: 0,
+      topInvestors: [{ investorId: "usr_1", username: "demo_investor", cents: 60000, count: 2 }],
+      revenueCents: 106,
+      costs: { lowRiskProtectionCents: 0, notRecoveredCents: 0, underpaidSettlementsCents: 0, reserveCoveredCompaniesCents: 0, expensesCents: 25000, totalCents: 25000 },
+      profitCents: -24894,
+      expensesByCategory: [{ category: "servers", cents: 25000, count: 1 }],
+      depositsFailed: 0,
+      firstTimeDepositors: 1,
+      depositsByCoin: [{ asset: "USDT", network: "TRC20", cents: 10000, count: 1 }],
+      withdrawalsRejected: 0,
+      withdrawalsFailed: 0,
+      averageApprovalMs: 2_700_000,
+      changes: { invested: 50, deposits: null, withdrawals: -20, payouts: 0 },
+    },
+    series: [
+      { at: "2026-12-10T12:00:00Z", invested: 0, deposits: 10000, withdrawals: 0, payouts: 0 },
+      { at: "2026-12-10T13:00:00Z", invested: 60000, deposits: 0, withdrawals: 5000, payouts: 0 },
+    ],
+    obligations: {
+      windows: [
+        { within: "24h", investments: 0, principalCents: 0, profitCents: 0, totalCents: 0 },
+        { within: "7d", investments: 0, principalCents: 0, profitCents: 0, totalCents: 0 },
+        { within: "30d", investments: 2, principalCents: 60000, profitCents: 5100, totalCents: 65100 },
+      ],
+      reserveFundCents: 500000,
+      shortSoon: [],
+    },
+    companies: [{ companyId: "co_1", name: "Green Leaf", raisedCents: 60000, paidCents: 0, receivedCents: 0, debtCents: 0, balanceCents: -5100, liveRounds: 1, rounds: 2 }],
+    companiesBehind: [],
+    countdowns: { closing: [round], opening: [], payouts: [{ ...round, at: "2027-01-10T10:00:00Z" }], slots: [] },
+    alerts: {
+      waiting: { applications: 0, productReviews: 1, requests: 0, companyPauses: 0, kyc: 1, withdrawals: 1, stuckPayouts: 0 },
+      attention: { dataLate: [], unansweredOver48h: 0, depositsConfirmingOver1h: 0, oldestWaiting: null, reserveLow: true, companiesBehind: 0, ledgerBalanced: true },
+      reserveState: "low",
+      ledgerBalanced: true,
+    },
+    feed: [{ id: "inv-1", at: "2026-12-10T13:10:00Z", kind: "invest", amountCents: 20000, title: "demo_investor invested in Tea Garden", detail: "High risk, 4h slot" }],
+    ...overrides,
+  };
+}
+
+export function makeTeam(overrides: Partial<TeamAdmin> = {}): TeamAdmin {
+  const amina = { id: "inv_u_7a21", username: "amina90", fullName: "Amina Rahman" };
+  return {
+    id: "team_1",
+    name: "Dhaka Tigers",
+    slug: "dhaka-tigers",
+    logoUrl: null,
+    status: "active",
+    memberCount: 1,
+    leader: amina,
+    waitingRequests: 1,
+    openInvites: 0,
+    currency: "USD",
+    investedNowCents: 50000,
+    createdAt: "2026-12-11T08:00:00Z",
+    closedAt: null,
+    lastEventAt: "2026-12-11T08:00:00Z",
+    description: "Friends who invest together.",
+    memberVisibility: "members",
+    moderatorLimit: 1,
+    members: [{ ...amina, role: "leader", status: "active", joinedAt: "2026-12-11T08:00:00Z", lastSeenAt: null, investedNowCents: 50000, runningCount: 1, investedTotalCents: 90000 }],
+    open: [{ id: "join_1", kind: "request", investor: { id: "inv_2", username: "karim_01", fullName: "Karim" }, createdAt: "2026-12-11T09:00:00Z", expiresAt: "2026-12-12T09:00:00Z" }],
+    recentInvestments: [{ id: "i_1", investor: amina, productName: "Tea", plan: "low_risk", status: "active", amountCents: 50000, createdAt: "2026-12-11T10:00:00Z" }],
     ...overrides,
   };
 }

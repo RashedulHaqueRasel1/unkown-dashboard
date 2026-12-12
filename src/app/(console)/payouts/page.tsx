@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { InvestmentTable, NoInvestments } from "@/components/investments/InvestmentTable";
 import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn } from "@/components/shell/SignedIn";
 import { ListFooter } from "@/components/tables/ListToolbar";
-import { ButtonLink, DataTable, EmptyState, ErrorState, LocalTime, StatusBadge, type Column } from "@/components/ui";
+import { StatusTabs } from "@/components/tables/StatusTabs";
+import { ButtonLink, DataTable, EmptyState, ErrorState, LocalTime, StatGrid, StatTile, StatusBadge, type Column } from "@/components/ui";
 import { getInvestments, getStuckPayouts } from "@/lib/api/investment-data";
 import { PAYOUT_TABS, STUCK_REASONS } from "@/lib/investments/labels";
+import { countTotals } from "@/lib/tables/counts";
 import { DEFAULT_PAGE_SIZE } from "@/lib/tables/query";
-import { cn } from "@/lib/utils/cn";
-import { formatCents, formatUtc, waitingFor } from "@/lib/utils/format";
+import { formatCents, formatTime, waitingFor } from "@/lib/utils/format";
 import { requestTime } from "@/lib/utils/clock";
 import type { StuckPayout } from "@/types/investments";
 
@@ -32,25 +32,25 @@ async function Payouts({ searchParams }: { searchParams: PageProps<"/payouts">["
   const params = await searchParams;
   const tab = first(params.status) === "paid_out" ? "paid_out" : null;
   const cursor = first(params.cursor)?.slice(0, 500) || null;
+  const [stuck, n] = await Promise.all([
+    getStuckPayouts(null),
+    countTotals(getInvestments, { active: { status: "active" }, calculating: { status: "calculating" }, paidOut: { status: "paid_out" } }),
+  ]);
+  const stuckCount = stuck.ok ? (stuck.data.total ?? stuck.data.data.length) : null;
+  const query = { status: tab, q: null, sort: null, cursor: null, limit: DEFAULT_PAGE_SIZE };
 
   return (
     <ConsolePage>
       <PageHeader title="Payouts" meta="Payouts run by themselves when an investment ends. A payout waiting on sales data for over two hours shows here as stuck." />
-      <nav aria-label="Payout lists" className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-ink-900/10">
-        {PAYOUT_TABS.map((t) => (
-          <Link
-            key={t.label}
-            href={t.value ? `${PATH}?status=${t.value}` : PATH}
-            aria-current={tab === t.value ? "page" : undefined}
-            className={cn(
-              "-mb-px inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-medium whitespace-nowrap",
-              tab === t.value ? "border-pine-900 text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900",
-            )}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <StatGrid className="mt-6">
+        <StatTile label="Stuck" value={stuckCount} hint={stuckCount ? "Need sales data or a hand" : "Nothing stuck"} icon="alert" tone={stuckCount ? "danger" : "green"} href={PATH} current={tab === null} />
+        <StatTile label="Calculating" value={n.calculating} hint="Ended, working out the payout" icon="clock" tone={n.calculating ? "caution" : "navy"} href="/investments?status=calculating" />
+        <StatTile label="Running" value={n.active} hint="Paid when they end" icon="chart" href="/investments?status=active" />
+        <StatTile label="Paid out" value={n.paidOut} hint="Back in investors' wallets" icon="check" href={`${PATH}?status=paid_out`} current={tab === "paid_out"} />
+      </StatGrid>
+      <div className="mt-8">
+        <StatusTabs pathname={PATH} query={query} statuses={PAYOUT_TABS} counts={{ "": stuckCount, paid_out: n.paidOut }} label="Payout lists" />
+      </div>
       <div className="mt-6 flex flex-col gap-4">{tab === "paid_out" ? <PaidOut cursor={cursor} /> : <Stuck cursor={cursor} />}</div>
     </ConsolePage>
   );
@@ -73,7 +73,7 @@ async function Stuck({ cursor }: { cursor: string | null }) {
     },
     { key: "amount", header: "Amount", cell: (s) => formatCents(s.amountCents), numeric: true },
     { key: "reason", header: "Why", cell: (s) => <StatusBadge tone={s.reason === "error" ? "danger" : "caution"}>{STUCK_REASONS[s.reason].label}</StatusBadge> },
-    { key: "missing", header: "Missing periods", cell: (s) => (s.missingPeriods.length ? s.missingPeriods.slice(0, 3).map(formatUtc).join(", ") + (s.missingPeriods.length > 3 ? ` and ${s.missingPeriods.length - 3} more` : "") : "—"), hideOnPhone: true },
+    { key: "missing", header: "Missing periods", cell: (s) => (s.missingPeriods.length ? s.missingPeriods.slice(0, 3).map(formatTime).join(", ") + (s.missingPeriods.length > 3 ? ` and ${s.missingPeriods.length - 3} more` : "") : "—"), hideOnPhone: true },
     {
       key: "ended",
       header: "Ended",

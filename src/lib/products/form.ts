@@ -1,4 +1,6 @@
 import { parseDollarsToCents } from "@/lib/utils/format";
+import { fromZoneInput, toZoneInput } from "@/lib/utils/time";
+import { roundChanges, roundErrors, roundMissing, roundMissingInput, roundToInput, type RoundInput } from "@/lib/products/round";
 import type { Plan, ProductAdmin } from "@/types/products";
 
 /**
@@ -16,7 +18,8 @@ export type ProductInput = {
   name: string;
   category: string;
   description: string;
-  imageFileId: string | null;
+  /** Up to 6 (MAX_IMAGES); the first is the cover. */
+  images: { fileId: string; url: string }[];
   plans: Plan[];
   investorSharePercent: string;
   minInvestment: string;
@@ -31,7 +34,7 @@ export type ProductInput = {
   endsAt: string;
   risks: RiskInput[];
   documents: { fileId: string; title: string }[];
-};
+} & RoundInput;
 
 export const DESCRIPTION_MAX = 2000;
 export const RISK_MAX = 500;
@@ -54,22 +57,29 @@ export const GATED_FIELDS = [
   "campaign.targetCapCents",
   "campaign.startsAt",
   "campaign.endsAt",
+  // Funding round. A slot's result isn't here: it changes at once, for new investments only.
+  "round.ownContributionCents",
+  "round.fixedReturnPercent",
+  "round.returnMinPercent",
+  "round.returnMaxPercent",
+  "round.slotHours",
+  "round.workEndsAt",
+  "round.payoutAt",
 ] as const;
 
 export type GatedField = (typeof GATED_FIELDS)[number];
 
 const dollars = (cents: number | null) => (cents === null ? "" : String(cents / 100));
 const text = (n: number | null) => (n === null ? "" : String(n));
+/**
+ * The investors' share as set: the API keeps an empty draft share as 0, and a
+ * funding round has none (its return is fixed or set per slot), so both read as not set.
+ */
+const savedShare = (p: Pick<ProductAdmin, "investorSharePercent" | "fundingModel">) =>
+  p.fundingModel === "round" || !p.investorSharePercent ? null : p.investorSharePercent;
 
-/** "2026-12-05T13:00:00Z" → "2026-12-05T13:00", for a UTC datetime-local input. */
-export const toUtcInput = (iso: string | null) => (iso ? new Date(iso).toISOString().slice(0, 16) : "");
-
-/** "2026-12-05T13:00" (UTC) → "2026-12-05T13:00:00.000Z", or null when it isn't a date and time. */
-export function fromUtcInput(value: string): string | null {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value.trim())) return null;
-  const ms = Date.parse(`${value.trim()}:00Z`);
-  return Number.isNaN(ms) ? null : new Date(ms).toISOString();
-}
+/** Dates and times are typed in Bangladesh time (lib/utils/time). */
+export { fromZoneInput, toZoneInput };
 
 /** The form filled from a saved product: the campaign's values once approved, the proposal before. */
 export function productToInput(p: ProductAdmin): ProductInput {
@@ -78,9 +88,9 @@ export function productToInput(p: ProductAdmin): ProductInput {
     name: p.name,
     category: p.category ?? "",
     description: p.description ?? "",
-    imageFileId: p.imageFileId,
+    images: p.images.flatMap((i) => (i.fileId ? [{ fileId: i.fileId, url: i.url }] : [])),
     plans: p.plans,
-    investorSharePercent: text(p.investorSharePercent),
+    investorSharePercent: text(savedShare(p)),
     minInvestment: dollars(p.limits.minInvestmentCents),
     maxInvestment: dollars(p.limits.maxInvestmentCents),
     forecastMin: text(p.forecast.minPercent),
@@ -89,12 +99,31 @@ export function productToInput(p: ProductAdmin): ProductInput {
     marginPercent: text(p.metrics.marginPercent),
     stockInMarket: text(p.metrics.stockInMarket),
     target: dollars(terms.targetCapCents),
-    startsAt: toUtcInput(terms.startsAt),
-    endsAt: toUtcInput(terms.endsAt),
+    startsAt: toZoneInput(terms.startsAt),
+    endsAt: toZoneInput(terms.endsAt),
     risks: p.risks.map((r) => ({ id: r.id, text: r.text })),
     documents: p.documents,
+    ...roundToInput(p),
   };
 }
+
+/**
+ * The form after a save, from what the API answered. A new risk or document
+ * gets its id there, and a later save must send that id, or the API reads
+ * the saved risk as removed. On a live product only the fields that changed
+ * at once are taken; term changes not confirmed yet stay as typed.
+ */
+export function afterSave(current: ProductInput, saved: ProductAdmin, live: boolean): ProductInput {
+  const fresh = productToInput(saved);
+  if (!live) return fresh;
+  return { ...current, description: fresh.description, images: fresh.images, risks: fresh.risks, documents: fresh.documents, price: fresh.price, marginPercent: fresh.marginPercent, stockInMarket: fresh.stockInMarket };
+}
+
+/**
+ * Starts the form again once an admin approves the product, so it shows the
+ * approved terms instead of what was typed into the draft before.
+ */
+export const formKey = (p: Pick<ProductAdmin, "id" | "approvedAt">) => [p.id, p.approvedAt ?? ""].join("|");
 
 /** A number the person typed, `null` when empty, `NaN` when it isn't one. */
 function decimal(value: string): number | null {
@@ -117,7 +146,8 @@ function whole(value: string): number | null {
 /** The parsed values, before they are checked. */
 export function parseProduct(input: ProductInput) {
   return {
-    share: decimal(input.investorSharePercent),
+    // A round has no share; its input is hidden, so whatever it holds is not sent.
+    share: input.fundingModel === "round" ? null : decimal(input.investorSharePercent),
     min: cents(input.minInvestment),
     max: cents(input.maxInvestment),
     forecastMin: decimal(input.forecastMin),
@@ -126,8 +156,8 @@ export function parseProduct(input: ProductInput) {
     margin: decimal(input.marginPercent),
     stock: whole(input.stockInMarket),
     target: cents(input.target),
-    startsAt: input.startsAt.trim() ? fromUtcInput(input.startsAt) : null,
-    endsAt: input.endsAt.trim() ? fromUtcInput(input.endsAt) : null,
+    startsAt: input.startsAt.trim() ? fromZoneInput(input.startsAt) : null,
+    endsAt: input.endsAt.trim() ? fromZoneInput(input.endsAt) : null,
   };
 }
 
@@ -165,6 +195,8 @@ export function productErrors(input: ProductInput): Record<string, string> {
   if (input.endsAt.trim() && v.endsAt === null) e["campaign.endsAt"] = "Choose a date and time.";
   if (v.startsAt && v.endsAt && v.endsAt <= v.startsAt) e["campaign.endsAt"] = "The end must be after the start.";
 
+  Object.assign(e, roundErrors(input, input.plans, input.endsAt));
+
   if (input.risks.some((r) => !r.text.trim())) e.risks = "Write each risk, or remove the empty one.";
   else if (input.risks.some((r) => r.text.trim().length > RISK_MAX)) e.risks = `Keep each risk under ${RISK_MAX} characters.`;
   return e;
@@ -177,7 +209,7 @@ export function toProductChanges(input: ProductInput): Record<string, unknown> {
     name: input.name.trim(),
     category: input.category || null,
     description: input.description.trim() || null,
-    imageFileId: input.imageFileId,
+    imageFileIds: input.images.map((i) => i.fileId),
     plans: input.plans,
     investorSharePercent: v.share,
     limits: { minInvestmentCents: v.min, maxInvestmentCents: v.max },
@@ -186,6 +218,8 @@ export function toProductChanges(input: ProductInput): Record<string, unknown> {
     campaign: { targetCapCents: v.target, startsAt: v.startsAt, endsAt: v.endsAt },
     risks: input.risks.map((r) => (r.id ? { id: r.id, text: r.text.trim() } : { text: r.text.trim() })),
     documents: input.documents,
+    fundingModel: input.fundingModel,
+    ...(input.fundingModel === "round" ? { round: roundChanges(input, input.plans) } : {}),
   };
 }
 
@@ -196,7 +230,11 @@ export function toProductChanges(input: ProductInput): Record<string, unknown> {
  */
 export function toLiveChanges(input: ProductInput): Record<string, unknown> {
   const all = toProductChanges(input);
-  return { description: all.description, imageFileId: all.imageFileId, metrics: all.metrics, documents: all.documents, risks: all.risks };
+  const live = { description: all.description, imageFileIds: all.imageFileIds, metrics: all.metrics, documents: all.documents, risks: all.risks };
+  // A slot's result, range and reason change at once on a live round; investments already made keep theirs.
+  if (input.plans[0] !== "high_risk") return live;
+  const r = roundChanges(input, input.plans);
+  return { ...live, round: { slotRates: r.slotRates, slotTerms: r.slotTerms } };
 }
 
 /** The current value of each gated field, by path, as the API holds it. */
@@ -206,7 +244,7 @@ export function gatedValues(p: ProductAdmin): Record<GatedField, unknown> {
     name: p.name,
     category: p.category,
     plans: p.plans,
-    investorSharePercent: p.investorSharePercent,
+    investorSharePercent: savedShare(p),
     "limits.minInvestmentCents": p.limits.minInvestmentCents,
     "limits.maxInvestmentCents": p.limits.maxInvestmentCents,
     "forecast.minPercent": p.forecast.minPercent,
@@ -214,6 +252,13 @@ export function gatedValues(p: ProductAdmin): Record<GatedField, unknown> {
     "campaign.targetCapCents": terms.targetCapCents,
     "campaign.startsAt": terms.startsAt,
     "campaign.endsAt": terms.endsAt,
+    "round.ownContributionCents": p.round?.ownContributionCents ?? null,
+    "round.fixedReturnPercent": p.round?.fixedReturnPercent ?? null,
+    "round.returnMinPercent": p.round?.returnMinPercent ?? null,
+    "round.returnMaxPercent": p.round?.returnMaxPercent ?? null,
+    "round.slotHours": p.round?.slotHours ?? [],
+    "round.workEndsAt": p.round?.workEndsAt ?? null,
+    "round.payoutAt": p.round?.payoutAt ?? null,
   };
 }
 
@@ -241,11 +286,28 @@ export function termsChanges(input: ProductInput, p: ProductAdmin): Record<strin
     "campaign.targetCapCents": v.target,
     "campaign.startsAt": v.startsAt,
     "campaign.endsAt": v.endsAt,
+    ...roundTerms(input, p),
   };
   const now = gatedValues(p);
   const out: Record<string, unknown> = {};
   for (const key of GATED_FIELDS) if (!same(next[key], now[key])) out[key] = next[key];
   return out;
+}
+
+/** A round's gated values from the form. */
+function roundTerms(input: ProductInput, p: ProductAdmin) {
+  const now = gatedValues(p);
+  const r = roundChanges(input, input.plans);
+  const low = input.plans[0] === "low_risk";
+  return {
+    "round.ownContributionCents": r.ownContributionCents,
+    "round.fixedReturnPercent": low ? r.fixedReturnPercent : now["round.fixedReturnPercent"],
+    "round.returnMinPercent": low ? r.returnMinPercent : now["round.returnMinPercent"],
+    "round.returnMaxPercent": low ? r.returnMaxPercent : now["round.returnMaxPercent"],
+    "round.slotHours": low ? now["round.slotHours"] : r.slotHours,
+    "round.workEndsAt": low ? r.workEndsAt : now["round.workEndsAt"],
+    "round.payoutAt": low ? r.payoutAt : now["round.payoutAt"],
+  };
 }
 
 /**
@@ -255,16 +317,64 @@ export function termsChanges(input: ProductInput, p: ProductAdmin): Record<strin
 export function missingForReview(p: ProductAdmin): Record<string, string> {
   const m: Record<string, string> = {};
   const terms = p.campaign ?? p.proposedCampaign;
+  // The API keeps an empty draft field as "", 0 or null; each counts as not filled in (the same rules as A38).
+  if (!p.category) m.category = "Choose a category.";
   if (!p.description?.trim()) m.description = "Describe the product.";
   if (p.plans.length === 0) m.plans = "Choose at least one plan.";
-  if (p.investorSharePercent === null) m.investorSharePercent = "Set the investors' share.";
-  if (p.limits.minInvestmentCents === null) m["limits.minInvestmentCents"] = "Set the smallest investment.";
-  if (p.limits.maxInvestmentCents === null) m["limits.maxInvestmentCents"] = "Set the largest investment.";
-  if (p.forecast.minPercent === null || p.forecast.maxPercent === null) m["forecast.minPercent"] = "Give a forecast range.";
+  if (p.fundingModel !== "round" && !(p.investorSharePercent !== null && p.investorSharePercent >= 1)) m.investorSharePercent = "Set the investors' share.";
+  const min = p.limits.minInvestmentCents;
+  const max = p.limits.maxInvestmentCents;
+  if (min === null || min < 100) m["limits.minInvestmentCents"] = "Set the smallest investment.";
+  if (max === null || max === 0) m["limits.maxInvestmentCents"] = "Set the largest investment.";
+  else if (min !== null && max < min) m["limits.maxInvestmentCents"] = "The largest investment can't be below the smallest.";
+  // A round's return is fixed or set per slot, so it has no forecast.
+  if (p.fundingModel !== "round" && (p.forecast.minPercent === null || p.forecast.maxPercent === null)) m["forecast.minPercent"] = "Give a forecast range.";
   if (terms.targetCapCents === null) m["campaign.targetCapCents"] = "Set the target.";
   if (terms.startsAt === null) m["campaign.startsAt"] = "Choose when it opens.";
   if (terms.endsAt === null) m["campaign.endsAt"] = "Choose when it closes.";
   if (p.risks.length === 0) m.risks = "Add at least one risk.";
+  if (p.fundingModel === "round") Object.assign(m, roundMissing(p));
+  return m;
+}
+
+/**
+ * The product's own problems in an answer to A38 or A40 (`422` with `fields`),
+ * as labelled lines. The dialog's own fields (`startsAt`, `reason`) show next
+ * to their inputs instead.
+ */
+export function reviewProblems(fields: Record<string, string>, label: (path: string) => string): { field: string; label: string; message: string }[] {
+  return Object.entries(fields)
+    .filter(([field]) => field !== "startsAt" && field !== "reason")
+    .map(([field, message]) => ({ field, label: label(field), message }));
+}
+
+/**
+ * `missingForReview` for what is typed in the form: the checklist above the
+ * form follows the inputs as they are filled in, before anything is saved.
+ * The same messages, so the list reads the same before and after Save.
+ */
+export function missingForInput(input: ProductInput): Record<string, string> {
+  const m: Record<string, string> = {};
+  const v = parseProduct(input);
+  const n = (x: number | null) => (x === null || Number.isNaN(x) ? null : x);
+  const round = input.fundingModel === "round";
+  if (!input.category) m.category = "Choose a category.";
+  if (!input.description.trim()) m.description = "Describe the product.";
+  if (input.plans.length === 0) m.plans = "Choose at least one plan.";
+  const share = n(v.share);
+  if (!round && !(share !== null && share >= 1)) m.investorSharePercent = "Set the investors' share.";
+  const min = n(v.min);
+  const max = n(v.max);
+  if (min === null || min < MIN_INVESTMENT_CENTS) m["limits.minInvestmentCents"] = "Set the smallest investment.";
+  if (max === null || max === 0) m["limits.maxInvestmentCents"] = "Set the largest investment.";
+  else if (min !== null && max < min) m["limits.maxInvestmentCents"] = "The largest investment can't be below the smallest.";
+  if (!round && (n(v.forecastMin) === null || n(v.forecastMax) === null)) m["forecast.minPercent"] = "Give a forecast range.";
+  const target = n(v.target);
+  if (target === null || target === 0) m["campaign.targetCapCents"] = "Set the target.";
+  if (v.startsAt === null) m["campaign.startsAt"] = "Choose when it opens.";
+  if (v.endsAt === null) m["campaign.endsAt"] = "Choose when it closes.";
+  if (!input.risks.some((r) => r.text.trim())) m.risks = "Add at least one risk.";
+  if (round) Object.assign(m, roundMissingInput(input, input.plans));
   return m;
 }
 

@@ -217,20 +217,3 @@ export function Icon({
     </svg>
   );
 }
-
-/** Brand mark: a "V" whose right stroke climbs higher, like a rising line. */
-export function Monogram({ className = "size-7", inverted = false }: { className?: string; inverted?: boolean }) {
-  return (
-    <svg viewBox="0 0 28 28" aria-hidden="true" className={className}>
-      <rect width="28" height="28" rx="7" fill={inverted ? "#c8f169" : "#0f3326"} />
-      <path
-        d="M7.5 10 13 19.5 20.5 6.5"
-        fill="none"
-        stroke={inverted ? "#0f3326" : "#c8f169"}
-        strokeWidth="2.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}

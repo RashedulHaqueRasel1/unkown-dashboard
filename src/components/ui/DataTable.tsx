@@ -34,30 +34,30 @@ export function DataTable<T>({
   href?: (row: T) => string;
   empty: ReactNode;
 }) {
-  if (rows.length === 0) return <div className="rounded-2xl border border-ink-900/10">{empty}</div>;
+  if (rows.length === 0) return <div className="card">{empty}</div>;
   const [lead, ...rest] = columns;
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-2xl border border-ink-900/10 md:block">
+      <div className="card hidden overflow-x-auto md:block">
         <table className="w-full text-left text-sm">
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-b border-ink-900/10 bg-sand-50">
+          <thead className="border-b border-mist-200 bg-mist-50">
             <tr>
               {columns.map((c) => (
-                <th key={c.key} scope="col" className={cn("label-mono h-11 px-4 font-medium whitespace-nowrap text-ink-500", c.numeric && "text-right", c.className)}>
+                <th key={c.key} scope="col" className={cn("label-caps h-11 px-4 whitespace-nowrap text-ink-500", c.numeric && "text-right", c.className)}>
                   {c.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-ink-900/10">
+          <tbody className="divide-y divide-mist-200">
             {rows.map((row) => (
-              <tr key={rowKey(row)} className={cn("relative", href && "hover:bg-sand-50")}>
+              <tr key={rowKey(row)} className={cn("relative transition-colors", href && "hover:bg-navy-50/60")}>
                 {columns.map((c, i) => (
-                  <td key={c.key} className={cn("h-11 px-4 py-2.5 align-middle text-ink-700", c.numeric && "text-right tabular", i === 0 && "font-medium text-ink-900", c.className)}>
+                  <td key={c.key} className={cn("h-12 px-4 py-3 align-middle text-ink-700", c.numeric && "text-right tabular", i === 0 && "font-medium text-ink-900", c.className)}>
                     {i === 0 && href ? (
-                      <Link href={href(row)} data-shortcut="row" className="after:absolute after:inset-0 hover:underline focus-visible:after:outline-2 focus-visible:after:outline-lime-500">
+                      <Link href={href(row)} data-shortcut="row" className="after:absolute after:inset-0 hover:text-green-700 focus-visible:after:outline-2 focus-visible:after:outline-green-500">
                         {c.cell(row)}
                       </Link>
                     ) : (
@@ -73,7 +73,7 @@ export function DataTable<T>({
 
       <ul className="flex flex-col gap-3 md:hidden" aria-label={caption}>
         {rows.map((row) => (
-          <li key={rowKey(row)} className="relative rounded-2xl border border-ink-900/10 p-4">
+          <li key={rowKey(row)} className="card relative p-4">
             <p className="font-medium text-ink-900">
               {href ? (
                 <Link href={href(row)} data-shortcut="row" className="after:absolute after:inset-0">

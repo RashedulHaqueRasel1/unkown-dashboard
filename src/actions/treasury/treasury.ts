@@ -36,14 +36,19 @@ function check(fields: Record<string, string>, reason: unknown, required = true)
   return Object.keys(fields).length ? { ok: false, error: invalid(fields) } : null;
 }
 
-/** A117 (top up), A118 (take out) and A119 (move revenue). */
-export async function moveReserve(kind: ReserveMoveKind, input: ReserveInput, idempotencyKey: string): Promise<ActionResult<LedgerEntry>> {
+/** A117 (top up), A118 (take out) and A119 (move revenue). `byTx`: crypto is on, so a top-up is a TXID the API checks on the chain. */
+export async function moveReserve(kind: ReserveMoveKind, input: ReserveInput, idempotencyKey: string, byTx = false): Promise<ActionResult<LedgerEntry>> {
   const move = RESERVE_MOVES[kind];
   if (!move) return badId("kind of move");
-  const safe: ReserveInput = { ...asText(input, { amount: "", reference: "", reason: "" }), to: input?.to === "outside" ? "outside" : "reserve_fund" };
-  const failed = check(reserveErrors(safe), safe.reason);
+  const safe: ReserveInput = {
+    ...asText(input, { amount: "", reference: "", reason: "", txHash: "" }),
+    to: input?.to === "outside" ? "outside" : "reserve_fund",
+    network: input?.network === "BEP20" ? "BEP20" : "TRC20",
+  };
+  const tx = byTx === true && kind === "top_up";
+  const failed = check(reserveErrors(safe, tx), safe.reason);
   if (failed) return failed;
-  return apiWrite(move.path, "POST", toReserveMove(kind, safe), ledgerEntry, { stepUp: true, idempotencyKey });
+  return apiWrite(move.path, "POST", toReserveMove(kind, safe, tx), ledgerEntry, { stepUp: true, idempotencyKey });
 }
 
 /** A121. The transfer itself was made from the reserve fund's wallet; this records it. */

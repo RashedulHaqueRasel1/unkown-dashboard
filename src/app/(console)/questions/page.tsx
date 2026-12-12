@@ -46,7 +46,7 @@ async function Questions({ searchParams, canModerate }: { searchParams: PageProp
               key={f.label}
               href={f.value === "unanswered" ? "/questions" : `/questions?status=${f.value ?? "all"}`}
               aria-current={current ? "page" : undefined}
-              className={cn("inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-medium", current ? "border-pine-900 bg-pine-900 text-white" : "border-ink-900/15 text-ink-700 hover:border-ink-900/30")}
+              className={cn("inline-flex min-h-11 items-center rounded-xl border px-4 text-sm font-medium", current ? "border-navy-900 bg-navy-900 text-white" : "border-mist-300 text-ink-700 hover:border-ink-900/30")}
             >
               {f.label}
             </Link>

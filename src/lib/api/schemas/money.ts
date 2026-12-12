@@ -1,6 +1,7 @@
 import { array, boolean, integer, isoDateTime, nullable, object, oneOf, string, withDefault, type Decoder } from "@/lib/api/decode";
 import { actor } from "@/lib/api/schemas/audit";
-import type { BatchResult, Crypto, DepositAdmin, WithdrawalAdmin, WithdrawalFlag } from "@/types/money";
+import { autoSendResult } from "@/lib/api/schemas/wallet";
+import type { BatchResult, Crypto, DepositAdmin, DepositLookup, WithdrawalAdmin, WithdrawalFlag } from "@/types/money";
 
 /** Decoders for docs/admin/backend-docs/06-wallet-ops.md. */
 
@@ -76,6 +77,7 @@ export const withdrawalAdmin: Decoder<WithdrawalAdmin> = object({
   decidedAt: withDefault(nullable(isoDateTime), null),
   rejectionReason: withDefault(nullable(string), null),
   holdNote: withDefault(nullable(string), null),
+  send: withDefault(nullable(autoSendResult), null),
 });
 
 /** A90. */
@@ -83,3 +85,44 @@ export const batchResults: Decoder<BatchResult[]> = (input, path) => {
   const res = object({ results: array(object({ id: string, ok: boolean, code: withDefault(nullable(string), null) })) })(input, path);
   return res.ok ? { ok: true, value: res.value.results } : res;
 };
+
+const party = object({ id: string, name: string });
+
+/** Deposit lookup by reference code. */
+export const depositLookup: Decoder<DepositLookup> = object({
+  id: string,
+  refCode: withDefault(nullable(string), null),
+  investor: party,
+  asset: string,
+  network: string,
+  address: string,
+  amountCents: integer,
+  status: oneOf(["open", "paid", "expired", "cancelled"] as const),
+  createdAt: isoDateTime,
+  expiresAt: isoDateTime,
+  paidAt: withDefault(nullable(isoDateTime), null),
+  lastTxHash: withDefault(nullable(string), null),
+  explorerUrl: withDefault(nullable(string), null),
+  submitTries: withDefault(integer, 0),
+  checkedAt: withDefault(nullable(isoDateTime), null),
+  failCode: withDefault(nullable(string), null),
+  failNote: withDefault(nullable(string), null),
+  depositId: withDefault(nullable(string), null),
+  review: withDefault(
+    nullable(object({ id: string, status: string, claimNote: withDefault(nullable(string), null), amountCents: integer, receivedAt: isoDateTime })),
+    null,
+  ),
+  others: withDefault(
+    array(
+      object({
+        id: string,
+        refCode: withDefault(nullable(string), null),
+        investor: party,
+        status: string,
+        lastTxHash: withDefault(nullable(string), null),
+        createdAt: isoDateTime,
+      }),
+    ),
+    [],
+  ),
+});

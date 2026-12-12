@@ -62,7 +62,7 @@ export function InvestmentActions({ investment: inv, allowed }: { investment: In
               <TextArea id="payout-reason" rows={2} value={p.values.reason} onChange={(e) => p.setValue("reason", e.target.value)} {...errorProps("payout-reason", p.fieldErrors.reason)} />
             </Field>
             {p.preview && (
-              <div className="rounded-xl border border-ink-900/10 p-4">
+              <div className="rounded-xl border border-mist-200 p-4">
                 <Facts
                   items={[
                     { label: "Unit value at start", value: <span className="tabular">{formatUnitValue(p.preview.startUnitValue)}</span> },

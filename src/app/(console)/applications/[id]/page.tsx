@@ -5,6 +5,7 @@ import { ApplicationDecisions } from "@/components/applications/ApplicationDecis
 import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn } from "@/components/shell/SignedIn";
+import { DetailSkeleton } from "@/components/shell/Skeletons";
 import { ErrorState, Facts, LocalTime, Notice, Panel, StatusBadge } from "@/components/ui";
 import { getApplication } from "@/lib/api/company-data";
 import { applicationStatus } from "@/lib/companies/labels";
@@ -15,7 +16,7 @@ export const metadata: Metadata = { title: "Application" };
 
 /** One company application, and the decision on it (flow F2). */
 export default function ApplicationPage({ params }: PageProps<"/applications/[id]">) {
-  return <SignedIn area="admin" permission="application.review">{() => <Application params={params} />}</SignedIn>;
+  return <SignedIn fallback={<DetailSkeleton tiles={false} />} area="admin" permission="application.review">{() => <Application params={params} />}</SignedIn>;
 }
 
 async function Application({ params }: { params: PageProps<"/applications/[id]">["params"] }) {
@@ -69,7 +70,7 @@ async function Application({ params }: { params: PageProps<"/applications/[id]">
                 {
                   label: "Website",
                   value: a.company.website ? (
-                    <a href={a.company.website} target="_blank" rel="noopener noreferrer" className="underline decoration-lime-500 decoration-2 underline-offset-4">
+                    <a href={a.company.website} target="_blank" rel="noopener noreferrer" className="underline decoration-green-500 decoration-2 underline-offset-4">
                       {a.company.website.replace(/^https?:\/\//, "")}
                     </a>
                   ) : (
@@ -156,7 +157,7 @@ function Outcome({ application: a }: { application: ApplicationDetail }) {
 function Duplicates({ application: a }: { application: ApplicationDetail }) {
   return (
     <Notice tone="caution">
-      <span className="font-semibold">This may already be on Vestora.</span>
+      <span className="font-semibold">This may already be on Unisonex.</span>
       <ul className="mt-2 flex flex-col gap-1.5">
         {a.duplicates.map((d) => (
           <li key={`${d.kind}-${d.id}`}>

@@ -32,7 +32,7 @@ export function EmergencySwitches({ current }: { current: Emergency }) {
         <p className="text-sm text-ink-500">For when something is wrong: a suspected hack, a payment provider down, a legal notice. Running investments always pay out.</p>
       )}
 
-      <div className="mt-4 flex flex-col divide-y divide-ink-900/10 border-y border-ink-900/10">
+      <div className="mt-4 flex flex-col divide-y divide-mist-200 border-y border-mist-200">
         {EMERGENCY_SWITCHES.map((s) => (
           <Checkbox key={s.key} className="py-3" label={<span className="font-semibold text-ink-900">{s.label}</span>} hint={s.effect} checked={e.settings[s.key]} onChange={() => e.toggle(s.key)} />
         ))}

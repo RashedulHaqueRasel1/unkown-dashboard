@@ -51,15 +51,16 @@ describe("sales periods", () => {
     expect(lastEndedPeriod("1d", NOW)).toBe("2026-12-01T00:00:00Z");
   });
 
-  it("reads periods in UTC, and turns form input back into a period start", () => {
+  it("reads hours in Bangladesh time and days as UTC dates, and turns form input back into a period start", () => {
     expect(periodLabel("2026-12-01T00:00:00Z", "1d")).toBe("1 Dec 2026");
-    expect(periodLabel("2026-12-01T14:00:00Z", "1h")).toBe("1 Dec 2026, 14:00 UTC");
+    expect(periodLabel("2026-12-01T14:00:00Z", "1h")).toBe("1 Dec 2026, 8:00 pm");
     expect(periodFromInput("2026-12-01", "1d")).toBe("2026-12-01T00:00:00Z");
-    expect(periodFromInput(" 2026-12-01T14:00 ", "1h")).toBe("2026-12-01T14:00:00Z");
-    expect(periodFromInput("2026-12-01T14:30", "1h")).toBeNull();
+    expect(periodFromInput(" 2026-12-01T20:00 ", "1h")).toBe("2026-12-01T14:00:00Z");
+    expect(periodFromInput("2026-12-01T20:30", "1h")).toBeNull();
+    expect(periodFromInput("2026-02-30T10:00", "1h")).toBeNull();
     expect(periodFromInput("2026-12-01", "1h")).toBeNull();
     expect(periodFromInput("2026-02-30", "1d")).toBeNull();
-    expect(periodToInput("2026-12-01T14:00:00Z", "1h")).toBe("2026-12-01T14:00");
+    expect(periodToInput("2026-12-01T14:00:00Z", "1h")).toBe("2026-12-01T20:00");
     expect(periodToInput("2026-12-01T00:00:00Z", "1d")).toBe("2026-12-01");
   });
 
@@ -192,8 +193,8 @@ describe("unit value formula and candles", () => {
   });
 
   it("fills the form from the saved formula, starting from the next hour", () => {
-    expect(formulaToInput(makeFormula(), NOW)).toEqual({ type: "profit_based", startUnitValue: "100", interval: "1h", maxChangePercent: "2", effectiveFrom: "2026-12-02T16:00" });
-    expect(formulaToInput(makeFormula({ effectiveFrom: "2026-12-10T00:00:00Z" }), NOW).effectiveFrom).toBe("2026-12-10T00:00");
+    expect(formulaToInput(makeFormula(), NOW)).toEqual({ type: "profit_based", startUnitValue: "100", interval: "1h", maxChangePercent: "2", effectiveFrom: "2026-12-02T22:00" });
+    expect(formulaToInput(makeFormula({ effectiveFrom: "2026-12-10T00:00:00Z" }), NOW).effectiveFrom).toBe("2026-12-10T06:00");
   });
 
   it("checks the formula: margin for revenue-based, nothing in the past", () => {
@@ -204,7 +205,7 @@ describe("unit value formula and candles", () => {
       Object.keys(formulaErrors({ type: "x" as never, startUnitValue: "0", interval: "2h" as never, maxChangePercent: "101", effectiveFrom: "soon" }, { marginSet: true, now: NOW })).sort(),
     ).toEqual(["effectiveFrom", "interval", "maxChangePercent", "startUnitValue", "type"]);
     expect(formulaErrors({ ...input, effectiveFrom: "2026-12-01T00:00" }, { marginSet: true, now: NOW })).toEqual({ effectiveFrom: expect.stringMatching(/from now on/) });
-    expect(toFormula(input)).toEqual({ type: "profit_based", startUnitValue: 100, interval: "1h", maxChangePercent: 2, effectiveFrom: "2026-12-03T00:00:00.000Z" });
+    expect(toFormula(input)).toEqual({ type: "profit_based", startUnitValue: 100, interval: "1h", maxChangePercent: 2, effectiveFrom: "2026-12-02T18:00:00.000Z" });
     expect(toFormula({ ...input, effectiveFrom: "" }).effectiveFrom).toBe("");
   });
 

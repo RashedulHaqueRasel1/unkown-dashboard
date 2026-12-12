@@ -1,4 +1,4 @@
-import type { ListQuery } from "@/types/shared";
+import type { ListQuery, Page } from "@/types/shared";
 
 /**
  * Filters for list screens live in the address (plan, section 7, rule 4), so
@@ -81,4 +81,35 @@ export function rangeText(count: number, total: number | null, onFirstPage: bool
   if (count === 0) return null;
   if (!onFirstPage) return total === null ? `${count} shown` : `${count} shown of ${total}`;
   return total === null ? `1–${count}` : `1–${count} of ${total}`;
+}
+
+export type PageInfo = {
+  /** "26–50" */
+  range: string;
+  /** The whole list's size, when the API says. */
+  of: number | null;
+  current: number | null;
+  pages: number | null;
+  /** The previous page's cursor; "first" for the first page; null on the first page. */
+  previous: string | "first" | null;
+};
+
+/**
+ * What a list's footer says about where it is. Lists that page by position
+ * (the admin tables) send their offset and the previous page's cursor; for
+ * others only the first page's numbers are known.
+ */
+export function pageInfo<T>(page: Page<T>, query: Pick<ListQuery, "cursor" | "limit">): PageInfo | null {
+  const count = page.data.length;
+  const offset = page.offset ?? (query.cursor === null ? 0 : null);
+  if (count === 0 && offset === 0) return null;
+  const previous = offset === 0 ? null : offset !== null && offset <= query.limit ? "first" : (page.prevCursor ?? (query.cursor === null ? null : "first"));
+  if (offset === null) return { range: `${count} shown`, of: page.total, current: null, pages: null, previous };
+  return {
+    range: count ? `${offset + 1}–${offset + count}` : "0",
+    of: page.total,
+    current: Math.floor(offset / query.limit) + 1,
+    pages: page.total === null ? null : Math.max(1, Math.ceil(page.total / query.limit)),
+    previous,
+  };
 }

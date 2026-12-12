@@ -31,11 +31,11 @@ function useFresh(say: (m: string | null) => void, renew?: () => void) {
 }
 
 /** "Add to reserve", "Take out of reserve" and "Move revenue" (A117 to A119). */
-export function useReserveMove(kind: ReserveMoveKind) {
+export function useReserveMove(kind: ReserveMoveKind, byTx = false) {
   const [notice, say] = useState<string | null>(null);
   const { key, renew } = useIdempotencyKey();
   const form = useStepUpForm(
-    useCallback((v: ReserveInput) => moveReserve(kind, v, key), [kind, key]),
+    useCallback((v: ReserveInput) => moveReserve(kind, v, key, byTx), [kind, key, byTx]),
     emptyReserve(),
     {
       onSuccess: useCallback(

@@ -39,13 +39,13 @@ export function UpdateList({
       {u.notice && <Notice tone="success">{u.notice}</Notice>}
 
       {updates.length === 0 ? (
-        <div className="rounded-2xl border border-ink-900/10">
+        <div className="card">
           <EmptyState icon="document" title="No updates yet" action={canWrite ? <Button tone="primary" onClick={u.startNew}>Write an update</Button> : undefined}>
             Updates tell investors what is happening: a new shop, a delay, a good month.
           </EmptyState>
         </div>
       ) : (
-        <ul className="divide-y divide-ink-900/10 border-y border-ink-900/10">
+        <ul className="divide-y divide-mist-200 border-y border-mist-200">
           {updates.map((up) => (
             <li key={up.id} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0 text-sm">

@@ -6,13 +6,14 @@ import { TestControls } from "@/components/investments/TestControls";
 import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn } from "@/components/shell/SignedIn";
+import { DetailSkeleton } from "@/components/shell/Skeletons";
 import { DataTable, ErrorState, Facts, LocalTime, Notice, Panel, StatusBadge, type Column } from "@/components/ui";
 import { getInvestment } from "@/lib/api/investment-data";
 import { STUCK_REASONS, eventLabel, investmentStatus, signedCents } from "@/lib/investments/labels";
 import { can, showsTestControls } from "@/lib/permissions";
 import { planLabel } from "@/lib/products/labels";
 import { formatUnitValue, formulaLabel } from "@/lib/sales/formula";
-import { formatCents, formatUtc, humanize } from "@/lib/utils/format";
+import { formatCents, formatTime, humanize } from "@/lib/utils/format";
 import type { StaffUser } from "@/types/auth";
 import type { InvestmentDetail, PayoutSettlement } from "@/types/investments";
 import type { FormulaType } from "@/types/sales";
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: "Investment" };
  * the unit values, how the payout was worked out and every later correction.
  */
 export default function InvestmentPage({ params }: PageProps<"/investments/[id]">) {
-  return <SignedIn area="admin" permission="investment.read">{({ user }) => <Investment user={user} params={params} />}</SignedIn>;
+  return <SignedIn fallback={<DetailSkeleton tiles={false} />} area="admin" permission="investment.read">{({ user }) => <Investment user={user} params={params} />}</SignedIn>;
 }
 
 const money = (cents: number | null) => (cents === null ? "—" : <span className="tabular">{formatCents(cents)}</span>);
@@ -59,7 +60,7 @@ async function Investment({ user, params }: { user: StaffUser; params: PageProps
             <StatusBadge tone={inv.stuck ? "danger" : status.tone}>{inv.stuck ? "Stuck" : status.label}</StatusBadge>
             <span>{planLabel(inv.plan)}</span>
             <span className="tabular">{inv.id}</span>
-            <Link href={`/investors/${encodeURIComponent(inv.investor.id)}?tab=investments`} className="underline underline-offset-4 hover:text-ink-900">
+            <Link href={`/investors/${encodeURIComponent(inv.investor.id)}/investments`} className="underline underline-offset-4 hover:text-ink-900">
               {inv.investor.name}
             </Link>
             <Link href={`/products/${encodeURIComponent(inv.productId)}?tab=sales${inv.companyId ? `&company=${encodeURIComponent(inv.companyId)}` : ""}`} className="underline underline-offset-4 hover:text-ink-900">
@@ -136,7 +137,7 @@ async function Investment({ user, params }: { user: StaffUser; params: PageProps
                 { label: "Formula", value: calc.formulaType ? formulaLabel(calc.formulaType as FormulaType) : "—" },
                 {
                   label: "Sales periods used",
-                  value: calc.periodsUsed ? `${calc.periodsUsed.count}, ${formatUtc(calc.periodsUsed.from)} to ${formatUtc(calc.periodsUsed.to)}` : "—",
+                  value: calc.periodsUsed ? `${calc.periodsUsed.count}, ${formatTime(calc.periodsUsed.from)} to ${formatTime(calc.periodsUsed.to)}` : "—",
                 },
               ]}
             />
@@ -188,7 +189,7 @@ function StuckNotice({ investment: inv }: { investment: InvestmentDetail }) {
         Payout stuck since <LocalTime iso={stuck.since} />: {reason.label}.
       </p>
       <p className="mt-1">{reason.explain}</p>
-      {stuck.missingPeriods.length > 0 && <p className="mt-1">Missing: {stuck.missingPeriods.map(formatUtc).join(", ")}.</p>}
+      {stuck.missingPeriods.length > 0 && <p className="mt-1">Missing: {stuck.missingPeriods.map(formatTime).join(", ")}.</p>}
     </div>
   );
 }

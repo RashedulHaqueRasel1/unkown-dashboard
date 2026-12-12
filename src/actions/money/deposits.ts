@@ -1,11 +1,11 @@
 "use server";
 
 import { invalid } from "@/lib/api/errors";
-import { depositAdmin } from "@/lib/api/schemas/money";
+import { depositAdmin, depositLookup } from "@/lib/api/schemas/money";
 import { apiWrite, reasonError } from "@/lib/api/write";
-import { matchErrors, toMatch, type MatchInput } from "@/lib/money/form";
+import { cleanRefCode, matchErrors, toMatch, type MatchInput } from "@/lib/money/form";
 import { isToken } from "@/lib/utils/validation";
-import type { DepositAdmin } from "@/types/money";
+import type { DepositAdmin, DepositLookup } from "@/types/money";
 import type { ActionResult } from "@/types/shared";
 
 /** Fixing deposits by hand (flow F12; A85, A86). Both move money: a code and one key per attempt. */
@@ -31,4 +31,11 @@ export async function reverseDeposit(id: string, reason: string, idempotencyKey:
   const why = reasonError(reason);
   if (why) return { ok: false, error: invalid({ reason: why }) };
   return apiWrite(`/admin/deposits/${encodeURIComponent(id)}/reverse`, "POST", { reason: reason.trim() }, depositAdmin, { stepUp: true, idempotencyKey });
+}
+
+/** One deposit by the reference code the investor sees ("482U 1j3A 62"): who, how much, and the last TXID they submitted. */
+export async function findDepositByRef(text: string): Promise<ActionResult<DepositLookup>> {
+  const ref = cleanRefCode(typeof text === "string" ? text : "");
+  if (!ref) return { ok: false, error: invalid({ ref: "A reference code has 8 to 12 letters and numbers, like 482U 1j3A 62." }) };
+  return apiWrite(`/admin/deposits/lookup?ref=${encodeURIComponent(ref)}`, "GET", undefined, depositLookup);
 }
