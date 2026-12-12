@@ -1,16 +1,17 @@
 import { approvalNeedsStepUp, campaignActions, changeTermsLabel, closeLabel, isOverdue, raisedPercent, relativeTo, resumeLabel } from "@/lib/products/campaign";
 import {
   commentsByField,
-  fromUtcInput,
+  fromZoneInput,
   gatedValues,
   isEditableDraft,
   missingForReview,
+  reviewProblems,
   productErrors,
   productToInput,
   termsChanges,
   toLiveChanges,
   toProductChanges,
-  toUtcInput,
+  toZoneInput,
   type ProductInput,
 } from "@/lib/products/form";
 import { campaignStatus, fieldLabel, formatFieldValue, planLabel, productStatus, requestStatus, reviewStatus } from "@/lib/products/labels";
@@ -23,27 +24,27 @@ describe("product form", () => {
   it("fills from a live product's campaign, and from a draft's proposal", () => {
     expect(productToInput(makeProduct())).toMatchObject({
       name: "Premium tea blend",
-      investorSharePercent: "40",
+      investorSharePercent: "",
       minInvestment: "50",
       maxInvestment: "5000",
       forecastMin: "4",
       price: "5",
       target: "50000",
-      startsAt: "2026-11-20T09:00",
-      endsAt: "2026-12-05T13:00",
+      startsAt: "2026-11-20T15:00",
+      endsAt: "2026-12-05T19:00",
       risks: [{ id: "rsk_1", text: "Tea prices rose 12% last year." }],
     });
     const draft = productToInput(
       makeDraftProduct({ category: null, description: null, investorSharePercent: null, limits: { minInvestmentCents: null, maxInvestmentCents: null }, metrics: { priceCents: null, marginPercent: null, stockInMarket: null } }),
     );
-    expect(draft).toMatchObject({ category: "", description: "", investorSharePercent: "", minInvestment: "", price: "", target: "50000", startsAt: "2026-12-10T09:00" });
+    expect(draft).toMatchObject({ category: "", description: "", investorSharePercent: "", minInvestment: "", price: "", target: "50000", startsAt: "2026-12-10T15:00" });
   });
 
-  it("reads and writes UTC date inputs", () => {
-    expect(toUtcInput(null)).toBe("");
-    expect(fromUtcInput("2026-12-05T13:00")).toBe("2026-12-05T13:00:00.000Z");
-    expect(fromUtcInput("5 Dec")).toBeNull();
-    expect(fromUtcInput("2026-13-45T99:00")).toBeNull();
+  it("reads and writes date inputs in Bangladesh time", () => {
+    expect(toZoneInput(null)).toBe("");
+    expect(fromZoneInput("2026-12-05T19:00")).toBe("2026-12-05T13:00:00.000Z");
+    expect(fromZoneInput("5 Dec")).toBeNull();
+    expect(fromZoneInput("2026-13-45T99:00")).toBeNull();
   });
 
   it("accepts a draft with only a name", () => {
@@ -74,7 +75,6 @@ describe("product form", () => {
     ).toEqual({
       name: "Enter the product's name.",
       description: expect.stringMatching(/2,000/),
-      investorSharePercent: expect.any(String),
       "limits.minInvestmentCents": expect.any(String),
       "limits.maxInvestmentCents": expect.any(String),
       "forecast.minPercent": expect.any(String),
@@ -108,24 +108,35 @@ describe("product form", () => {
       name: "Premium tea blend",
       category: null,
       description: "A black tea blend grown in Sylhet and sold in 340 shops.",
-      imageFileId: "fil_4",
-      plans: ["high_risk", "low_risk"],
-      investorSharePercent: 40,
+      imageFileIds: ["fil_4"],
+      plans: ["low_risk"],
+      investorSharePercent: null,
       limits: { minInvestmentCents: 5000, maxInvestmentCents: 500000 },
       forecast: { minPercent: 4, maxPercent: 7 },
       metrics: { priceCents: 500, marginPercent: 18, stockInMarket: 3150 },
       campaign: { targetCapCents: 5000000, startsAt: "2026-11-20T09:00:00.000Z", endsAt: "2026-12-05T13:00:00.000Z" },
       risks: [{ id: "rsk_1", text: "Tea prices rose." }, { text: "New risk" }],
       documents: [{ fileId: "fil_9", title: "2025 accounts" }],
+      fundingModel: "round",
+      round: {
+        ownContributionCents: 2000000,
+        fixedReturnPercent: 6.5,
+        returnMinPercent: 5,
+        returnMaxPercent: 8,
+        slotHours: [],
+        slotRates: [],
+        slotTerms: [],
+        workEndsAt: "2026-12-30T23:59:00.000Z",
+        payoutAt: "2026-12-31T09:00:00.000Z",
+      },
     });
-    expect(Object.keys(toLiveChanges(input)).sort()).toEqual(["description", "documents", "imageFileId", "metrics", "risks"]);
+    expect(Object.keys(toLiveChanges(input)).sort()).toEqual(["description", "documents", "imageFileIds", "metrics", "risks"]);
   });
 
   it("finds the terms a live form changes, by path", () => {
     const p = makeProduct();
     expect(termsChanges(productToInput(p), p)).toEqual({});
-    expect(termsChanges({ ...productToInput(p), maxInvestment: "8000", endsAt: "2026-12-20T13:00", plans: ["low_risk"] }, p)).toEqual({
-      plans: ["low_risk"],
+    expect(termsChanges({ ...productToInput(p), maxInvestment: "8000", endsAt: "2026-12-20T19:00" }, p)).toEqual({
       "limits.maxInvestmentCents": 800000,
       "campaign.endsAt": "2026-12-20T13:00:00.000Z",
     });
@@ -144,7 +155,7 @@ describe("product form", () => {
           plans: [],
           investorSharePercent: null,
           limits: { minInvestmentCents: null, maxInvestmentCents: null },
-          forecast: { minPercent: 1, maxPercent: null },
+          forecast: { minPercent: null, maxPercent: null },
           proposedCampaign: { targetCapCents: null, startsAt: null, endsAt: null },
           risks: [],
         }),
@@ -152,15 +163,34 @@ describe("product form", () => {
     ).toEqual({
       description: expect.any(String),
       plans: expect.any(String),
-      investorSharePercent: expect.any(String),
       "limits.minInvestmentCents": expect.any(String),
       "limits.maxInvestmentCents": expect.any(String),
-      "forecast.minPercent": expect.any(String),
       "campaign.targetCapCents": expect.any(String),
       "campaign.startsAt": expect.any(String),
       "campaign.endsAt": expect.any(String),
       risks: "Add at least one risk.",
     });
+  });
+
+  it("counts the API's empty draft values (\"\", 0) as missing, like A38 does", () => {
+    const empty = makeDraftProduct({ category: "", investorSharePercent: 0, limits: { minInvestmentCents: 0, maxInvestmentCents: 0 } });
+    expect(missingForReview(empty)).toMatchObject({
+      category: "Choose a category.",
+      "limits.minInvestmentCents": expect.any(String),
+      "limits.maxInvestmentCents": "Set the largest investment.",
+    });
+    expect(missingForReview(makeDraftProduct({ limits: { minInvestmentCents: 50, maxInvestmentCents: 10_000 } }))).toEqual({ "limits.minInvestmentCents": expect.any(String) });
+    expect(missingForReview(makeDraftProduct({ limits: { minInvestmentCents: 10_000, maxInvestmentCents: 5_000 } }))).toEqual({
+      "limits.maxInvestmentCents": "The largest investment can't be below the smallest.",
+    });
+  });
+
+  it("lists the product's own problems from an approve answer, leaving the dialog's fields out", () => {
+    expect(reviewProblems({ plans: "Choose at least one plan.", startsAt: "Choose a date.", reason: "Too long.", "campaign.targetCapCents": "Enter the target." }, fieldLabel)).toEqual([
+      { field: "plans", label: fieldLabel("plans"), message: "Choose at least one plan." },
+      { field: "campaign.targetCapCents", label: fieldLabel("campaign.targetCapCents"), message: "Enter the target." },
+    ]);
+    expect(reviewProblems({}, fieldLabel)).toEqual([]);
   });
 
   it("groups review comments by field, the whole product under an empty key", () => {
@@ -250,7 +280,7 @@ describe("product labels", () => {
     expect(formatFieldValue("limits.maxInvestmentCents", 800000)).toBe("$8,000.00");
     expect(formatFieldValue("investorSharePercent", 40)).toBe("40%");
     expect(formatFieldValue("metrics.stockInMarket", 3150)).toBe("3,150");
-    expect(formatFieldValue("campaign.endsAt", "2026-12-20T13:00:00Z")).toBe("20 Dec 2026, 13:00 UTC");
+    expect(formatFieldValue("campaign.endsAt", "2026-12-20T13:00:00Z")).toBe("20 Dec 2026, 7:00 pm");
     expect(formatFieldValue("campaign.endsAt", "not a date")).toBe("not a date");
     expect(formatFieldValue("plans", ["high_risk", "low_risk"])).toBe("High risk, Low risk");
     expect(formatFieldValue("plans", [{ a: 1 }])).toBe('{"a":1}');

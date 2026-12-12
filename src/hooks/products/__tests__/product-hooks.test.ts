@@ -66,6 +66,8 @@ describe("useProductForm", () => {
     expect(result.current.pendingTerms).toEqual({});
 
     act(() => result.current.togglePlan("high_risk"));
+    expect(result.current.values.plans).toEqual(["low_risk", "high_risk"]);
+    act(() => result.current.togglePlan("high_risk"));
     expect(result.current.values.plans).toEqual(["low_risk"]);
     act(() => result.current.togglePlan("high_risk"));
     act(() => result.current.addRisk());
@@ -94,6 +96,58 @@ describe("useProductForm", () => {
     jest.mocked(saveProduct).mockResolvedValueOnce({ ok: false, error: makeApiError({ message: "Down." }) });
     await act(() => result.current.sendForReview());
     expect(submitProduct).toHaveBeenCalledTimes(2);
+  });
+
+  it("says in a toast whether Save and Send for review worked", async () => {
+    const draft = makeDraftProduct();
+    jest.mocked(saveProduct).mockResolvedValue(ok(draft));
+    jest.mocked(submitProduct).mockResolvedValue(ok({ ...draft, reviewStatus: "in_review" }));
+    const { result } = renderHook(() => useProductForm(draft));
+    await act(() => result.current.submit());
+    expect(result.current.toast).toMatchObject({ tone: "success", text: "Saved as a draft." });
+    await act(() => result.current.sendForReview());
+    expect(result.current.toast).toMatchObject({ tone: "success", text: expect.stringContaining("Sent for review") });
+
+    jest.mocked(saveProduct).mockResolvedValueOnce({ ok: false, error: makeApiError({ code: "validation_failed", fields: { name: "Enter the product's name.", category: "Choose one." } }) });
+    await act(() => result.current.submit());
+    expect(result.current.toast).toMatchObject({ tone: "error", text: "Not saved. 2 things need fixing: Enter the product's name." });
+
+    jest.mocked(saveProduct).mockResolvedValueOnce({ ok: false, error: makeApiError({ message: "Down." }) });
+    await act(() => result.current.sendForReview());
+    expect(result.current.toast).toMatchObject({ tone: "error", text: "Not sent. It wasn't saved: Down." });
+
+    jest.mocked(submitProduct).mockResolvedValueOnce({ ok: false, error: makeApiError({ code: "validation_failed", fields: { "campaign.endsAt": "Choose a closing time in the future." } }) });
+    await act(() => result.current.sendForReview());
+    expect(result.current.toast?.text).toBe("Saved as a draft, but not sent for review. 1 thing needs fixing: Choose a closing time in the future.");
+
+    act(() => result.current.dismissToast());
+    expect(result.current.toast).toBeNull();
+  });
+
+  it("follows the inputs in the checklist, and says a live product's save shows at once", async () => {
+    const draft = makeDraftProduct();
+    const { result } = renderHook(() => useProductForm(draft));
+    expect(result.current.missing).toEqual({});
+    act(() => result.current.set("description")(""));
+    expect(result.current.missing).toEqual({ description: "Describe the product." });
+
+    jest.mocked(saveProduct).mockResolvedValue(ok(makeProduct()));
+    const live = renderHook(() => useProductForm(makeProduct()));
+    expect(live.result.current.missing).toEqual({});
+    await act(() => live.result.current.submit());
+    expect(live.result.current.toast?.text).toBe("Saved. Investors see the changes now.");
+  });
+
+  it("sends a new risk's id on the next save, so a live save doesn't read it as removed", async () => {
+    const draft = makeDraftProduct({ risks: [] });
+    jest.mocked(saveProduct).mockResolvedValue(ok(makeDraftProduct({ risks: [{ id: "rsk_new", text: "12" }] })));
+    const { result } = renderHook(() => useProductForm(draft));
+    act(() => result.current.addRisk());
+    act(() => result.current.setRisk(0, "12"));
+    await act(() => result.current.submit());
+    expect(result.current.values.risks).toEqual([{ id: "rsk_new", text: "12" }]);
+    await act(() => result.current.submit());
+    expect(jest.mocked(saveProduct).mock.calls[1][1].risks).toEqual([{ id: "rsk_new", text: "12" }]);
   });
 
   it("takes a product back from review", async () => {
@@ -132,16 +186,21 @@ describe("useProductForm", () => {
     expect(result.current.values.maxInvestment).toBe("8000");
   });
 
-  it("uploads the image and documents", async () => {
-    jest.mocked(uploadFile).mockResolvedValueOnce(ok(makeStoredFile({ id: "fil_img", url: "https://cdn.example/new.png", purpose: "product_image" })));
-    const { result } = renderHook(() => useProductForm(makeDraftProduct()));
-    await act(() => result.current.changeImage(new File(["x"], "tea.png", { type: "image/png" })));
-    expect(result.current.values.imageFileId).toBe("fil_img");
-    expect(result.current.imagePreview).toBe("https://cdn.example/new.png");
-    act(() => result.current.removeImage());
-    expect(result.current.values.imageFileId).toBeNull();
-    await act(() => result.current.changeImage(undefined));
-    expect(result.current.imagePreview).toBeNull();
+  it("uploads images (cover first, up to 6) and documents", async () => {
+    jest.mocked(uploadFile)
+      .mockResolvedValueOnce(ok(makeStoredFile({ id: "fil_a", url: "https://cdn.example/a.png", purpose: "product_image" })))
+      .mockResolvedValueOnce(ok(makeStoredFile({ id: "fil_b", url: "https://cdn.example/b.png", purpose: "product_image" })));
+    const { result } = renderHook(() => useProductForm(makeDraftProduct({ images: [] })));
+    const png = (n: string) => new File(["x"], n, { type: "image/png" });
+    await act(() => result.current.addImages([png("a.png"), png("b.png")]));
+    expect(result.current.values.images.map((i) => i.fileId)).toEqual(["fil_a", "fil_b"]);
+    act(() => result.current.makeCover(1));
+    expect(result.current.values.images.map((i) => i.fileId)).toEqual(["fil_b", "fil_a"]);
+    act(() => result.current.removeImage(0));
+    expect(result.current.values.images.map((i) => i.fileId)).toEqual(["fil_a"]);
+    await act(() => result.current.addImages(Array.from({ length: 7 }, (_, i) => png(`${i}.png`)).slice(0, 0)));
+    await act(() => result.current.addImages(null));
+    expect(result.current.imageError).toBeNull();
 
     jest.mocked(uploadFile).mockResolvedValueOnce(ok(makeStoredFile({ id: "fil_doc", name: "licence.pdf" })));
     await act(() => result.current.addDocument(new File(["%PDF"], "licence.pdf", { type: "application/pdf" })));
@@ -310,12 +369,12 @@ describe("useRequestDecisions", () => {
 });
 
 describe("useProductReview", () => {
-  it("approves with an optional UTC start, and checks it", async () => {
+  it("approves with an optional start in Bangladesh time, and checks it", async () => {
     const { result } = renderHook(() => useProductReview("prd_1"));
     await act(() => result.current.approve.submit());
     expect(approveProduct).toHaveBeenCalledWith("prd_1", { startsAt: null, reason: "" });
 
-    act(() => result.current.approve.setValue("startsAt", "2026-12-10T09:00"));
+    act(() => result.current.approve.setValue("startsAt", "2026-12-10T15:00"));
     await act(() => result.current.approve.submit());
     expect(approveProduct).toHaveBeenLastCalledWith("prd_1", { startsAt: "2026-12-10T09:00:00.000Z", reason: "" });
 

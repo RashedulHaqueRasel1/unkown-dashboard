@@ -4,7 +4,7 @@ import { invalid } from "@/lib/api/errors";
 import { adminCandle, candlePreview, formulaPreview, unitValueFormula } from "@/lib/api/schemas/sales";
 import { apiWrite, reasonError } from "@/lib/api/write";
 import { candleErrors, formulaErrors, rangeErrors, toCandle, toFormula, type CandleInput, type FormulaFormInput } from "@/lib/sales/formula";
-import { fromUtcInput } from "@/lib/products/form";
+import { fromZoneInput } from "@/lib/utils/time";
 import type { Decoder } from "@/lib/api/decode";
 import { isToken } from "@/lib/utils/validation";
 import type { AdminCandle, CandlePreview, FormulaPreview, UnitValueFormula } from "@/types/sales";
@@ -81,7 +81,7 @@ function recalculateBody(input: RecalculateInput, dryRun: boolean): { fields: Re
   // Payouts in the range are almost always affected, so the admin always chooses.
   if (input?.settlePayouts !== "yes" && input?.settlePayouts !== "no") fields.settlePayouts = "Choose whether to settle payouts that used these candles.";
   if (Object.keys(fields).length) return { fields, body: null };
-  return { fields, body: { from: fromUtcInput(input.from), to: fromUtcInput(input.to), reason: input.reason.trim(), settlePayouts: input.settlePayouts === "yes", dryRun } };
+  return { fields, body: { from: fromZoneInput(input.from), to: fromZoneInput(input.to), reason: input.reason.trim(), settlePayouts: input.settlePayouts === "yes", dryRun } };
 }
 
 /** A62 with `dryRun: true`. */

@@ -61,9 +61,9 @@ function InviteProblem({ title, message }: { title: string; message: string }) {
       <span className="flex size-12 items-center justify-center rounded-xl border border-caution-700/20 bg-caution-50 text-caution-700">
         <Icon name="alert" className="size-6" />
       </span>
-      <h1 className="mt-4 text-2xl font-semibold">{title}</h1>
+      <h1 className="mt-4 text-2xl font-bold">{title}</h1>
       <p className="mt-2 text-[15px] text-ink-500">{message}</p>
-      <Link href="/login" className="mt-6 inline-flex h-11 items-center text-sm font-semibold text-ink-900 underline decoration-lime-500 decoration-2 underline-offset-4">
+      <Link href="/login" className="mt-6 inline-flex h-11 items-center text-sm font-semibold text-ink-900 underline decoration-green-500 decoration-2 underline-offset-4">
         Go to sign in
       </Link>
     </div>

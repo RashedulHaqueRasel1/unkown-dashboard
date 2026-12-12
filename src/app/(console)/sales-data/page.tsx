@@ -4,12 +4,13 @@ import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn, type SignedInConsole } from "@/components/shell/SignedIn";
 import { ListFooter, ListToolbar } from "@/components/tables/ListToolbar";
-import { DataTable, EmptyState, ErrorState, StatusBadge, type Column } from "@/components/ui";
+import { DataTable, EmptyState, ErrorState, RowLead, StatGrid, StatTile, StatusBadge, type Column } from "@/components/ui";
 import { getAdminProducts, getCompanyProducts } from "@/lib/api/product-data";
 import { seesCompany } from "@/lib/auth/require-staff";
 import { can } from "@/lib/permissions";
 import { CAMPAIGN_STATUSES, PRODUCT_SORTS, campaignStatus } from "@/lib/products/labels";
-import { parseListQuery } from "@/lib/tables/query";
+import { countTotals } from "@/lib/tables/counts";
+import { listHref, parseListQuery } from "@/lib/tables/query";
 import { formatDate } from "@/lib/utils/format";
 import type { ProductAdmin } from "@/types/products";
 
@@ -34,7 +35,7 @@ async function SalesDataScreen({ console: { user, actingAs }, searchParams }: { 
     const res = await getCompanyProducts();
     const rows = res.ok ? res.data.filter((p) => p.campaign) : [];
     const columns: Column<ProductAdmin>[] = [
-      { key: "name", header: "Product", cell: (p) => p.name },
+      { key: "name", header: "Product", cell: (p) => <RowLead title={p.name} subtitle={p.category ?? undefined} imageUrl={p.imageUrl} /> },
       { key: "status", header: "Campaign", cell: statusCell },
       { key: "closes", header: "Closes", cell: (p) => (p.campaign ? formatDate(p.campaign.endsAt) : "—"), hideOnPhone: true },
     ];
@@ -65,11 +66,15 @@ async function SalesDataScreen({ console: { user, actingAs }, searchParams }: { 
 
   if (!can(user, "sales.release")) notFound();
   const query = parseListQuery(await searchParams, { statuses: CAMPAIGN_STATUSES.map((s) => s.value), sorts: PRODUCT_SORTS.map((s) => s.value) });
-  const res = await getAdminProducts(query, "campaignStatus");
+  const byCampaign = (q: typeof query) => getAdminProducts(q, "campaignStatus");
+  const [res, n] = await Promise.all([
+    byCampaign(query),
+    countTotals(byCampaign, { live: { status: "live" }, fullyFunded: { status: "fully_funded" }, closed: { status: "closed" }, completed: { status: "completed" } }),
+  ]);
+  const tab = (status: string | null) => listHref(PATH, query, { status });
   const rows = res.ok ? res.data.data.filter((p) => p.campaign) : [];
   const columns: Column<ProductAdmin>[] = [
-    { key: "name", header: "Product", cell: (p) => p.name },
-    { key: "company", header: "Company", cell: (p) => p.company.name },
+    { key: "name", header: "Product", cell: (p) => <RowLead title={p.name} subtitle={p.company.name} imageUrl={p.imageUrl} /> },
     { key: "status", header: "Campaign", cell: statusCell },
     { key: "closes", header: "Closes", cell: (p) => (p.campaign ? formatDate(p.campaign.endsAt) : "—"), hideOnPhone: true },
   ];
@@ -77,8 +82,14 @@ async function SalesDataScreen({ console: { user, actingAs }, searchParams }: { 
   return (
     <ConsolePage>
       <PageHeader title="Sales data" meta="Every product open to investors. Open one to check its data, release flagged rows or edit its unit value." />
-      <div className="mt-6 flex flex-col gap-4">
-        <ListToolbar pathname={PATH} query={query} statuses={[{ value: null, label: "All" }, ...CAMPAIGN_STATUSES]} sorts={PRODUCT_SORTS} searchLabel="Search by product or company" />
+      <StatGrid className="mt-6">
+        <StatTile label="Live" value={n.live} hint="Need sales every period" icon="chart" tone="green" href={tab("live")} current={query.status === "live"} />
+        <StatTile label="Fully funded" value={n.fullyFunded} hint="Still need sales data" icon="coins" href={tab("fully_funded")} current={query.status === "fully_funded"} />
+        <StatTile label="Closed" value={n.closed} hint="Paying out the last plans" icon="lock" href={tab("closed")} current={query.status === "closed"} />
+        <StatTile label="Completed" value={n.completed} hint="Every plan paid" icon="check" href={tab("completed")} current={query.status === "completed"} />
+      </StatGrid>
+      <div className="mt-8 flex flex-col gap-4">
+        <ListToolbar pathname={PATH} query={query} statuses={[{ value: null, label: "All" }, ...CAMPAIGN_STATUSES]} sorts={PRODUCT_SORTS} searchLabel="Search by product or company" counts={{ live: n.live, fully_funded: n.fullyFunded, closed: n.closed, completed: n.completed }} />
         {res.ok ? (
           <>
             <DataTable

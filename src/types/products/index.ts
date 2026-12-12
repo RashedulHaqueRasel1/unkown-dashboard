@@ -10,6 +10,62 @@ export type CampaignStatus = "scheduled" | "live" | "paused" | "fully_funded" | 
 
 export type Plan = "high_risk" | "low_risk";
 
+/**
+ * How the product raises money (03, "Funding rounds"). Every product is a
+ * funding round: one project, set dates, one plan. Classic was removed.
+ */
+export type FundingModel = "round";
+
+/** The slot lengths a High risk round can open, in hours. */
+export type RoundSlot = 4 | 8 | 12 | 16 | 24;
+
+/** A round's money once approved (09, "Round money"). */
+export type RoundMoney = {
+  raisedCents: number;
+  releasedAt: string | null;
+  /** Sent from the round to the company. */
+  releasedCents: number;
+  /** Paid back by the company into the round. */
+  repaidCents: number;
+  /** Investments not paid yet, and what they will be paid (amount plus the locked percent). */
+  runningCents: number;
+  owedCents: number;
+  /** What the round holds now. */
+  cashCents: number;
+  /** How much more the company must pay back so everyone is paid. */
+  shortCents: number;
+  /** What the reserve fund covered for this round. */
+  reserveCents: number;
+  /** Of that, what the company still owes the reserve fund. */
+  debtCents: number;
+};
+
+/**
+ * A funding round's terms. The company and admins see every slot's result;
+ * investors never do before their slot ends.
+ */
+export type RoundTerms = {
+  plan: Plan | null;
+  ownContributionCents: number | null;
+  /** Low risk: the real return, hidden from investors until payout. */
+  fixedReturnPercent: number | null;
+  /** Low risk: the range investors see; the real return sits inside it. */
+  returnMinPercent: number | null;
+  returnMaxPercent: number | null;
+  slotHours: RoundSlot[];
+  slotRates: { slotHours: RoundSlot; percent: number }[];
+  /** High risk: each slot's range investors see (in x, 4x = $100 to $400), and the hidden reason shown at payout. */
+  slotTerms: SlotTerm[];
+  workEndsAt: string | null;
+  payoutAt: string | null;
+  money: RoundMoney | null;
+};
+
+export type SlotTerm = { slotHours: RoundSlot; minX: number; maxX: number; reason: string };
+
+/** A gallery image; the first is the cover. */
+export type ProductImage = { fileId: string | null; url: string };
+
 export type Campaign = {
   status: CampaignStatus;
   currency: "USD";
@@ -45,6 +101,8 @@ export type ProductAdmin = {
   name: string;
   imageFileId: string | null;
   imageUrl: string | null;
+  /** Up to 6; the first is the cover. */
+  images: ProductImage[];
   category: string | null;
   description: string | null;
   plans: Plan[];
@@ -60,6 +118,11 @@ export type ProductAdmin = {
    * Once approved, the campaign holds the real values.
    */
   proposedCampaign: { targetCapCents: number | null; startsAt: string | null; endsAt: string | null };
+  fundingModel: FundingModel;
+  /** Set for a funding round. */
+  round: RoundTerms | null;
+  /** What the company owes the reserve fund over all its rounds. It no longer blocks review; admins see a warning. */
+  companyDebtCents: number;
   reviewComments: ReviewComment[];
   openRequests: { id: string; type: RequestType; status: RequestStatus }[];
   submittedAt: string | null;

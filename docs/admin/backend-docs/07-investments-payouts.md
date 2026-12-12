@@ -54,6 +54,30 @@ say what the investor sees; this is the rule behind it.
 An investor is **never paid more than this rule gives**, and never owes
 anything afterwards (decided).
 
+### Round payouts
+
+A funding round investment ([03](03-products-campaigns.md#funding-rounds))
+doesn't use the unit value:
+
+1. The percent is **locked on the investment** when it is made
+   (`returnPercent`): the round's `fixedReturnPercent` for Low risk, the
+   slot's rate for High risk.
+2. `maturesAt` is the round's `payoutAt` (Low risk) or the moment of
+   investing plus the slot (High risk).
+3. `profitCents` = `amountCents × returnPercent ÷ 100`, worked out in basis
+   points and cut toward zero; at −100% or below, the whole amount is lost.
+4. **No transaction fee** (only the wallet withdrawal fee applies).
+5. `payoutCents` = `amountCents + profitCents`. It runs at `maturesAt`, with
+   no sales periods to wait for.
+6. If the round's money can't cover the payout, the **reserve fund pays the
+   difference** first and it is recorded as the company's debt
+   ([09](09-money-flow.md#round-money)). The investor is always paid on time.
+
+A100 (pay out by hand) and settling a correction answer `409 round_investment`
+for a round investment. Turning auto-renew on (46, A102) answers `422` "A
+funding round investment cannot renew.", and a round investment never renews. `InvestmentAdmin` adds `lockedReturnPercent`, which staff
+always see, even before a High risk slot ends.
+
 ## InvestmentAdmin
 
 The investor `Investment` ([../../backend-docs/01-shared-objects.md](../../backend-docs/01-shared-objects.md)),

@@ -60,7 +60,7 @@ export function WithdrawalQueue({ rows, now, waiting, canApprove, empty }: { row
                     aria-label={`Choose ${w.investor.name}'s ${formatCents(w.quote.amountCents)} withdrawal`}
                     checked={b.isSelected(w.id)}
                     onChange={() => b.toggle(w.id)}
-                    className="size-5 accent-pine-900"
+                    className="size-5 accent-navy-900"
                   />
                 </span>
               ) : (
@@ -75,7 +75,7 @@ export function WithdrawalQueue({ rows, now, waiting, canApprove, empty }: { row
     <div className="flex flex-col gap-4">
       {b.notice && <Notice tone="success">{b.notice}</Notice>}
       {batchable && eligible.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink-900/10 bg-sand-50 px-4 py-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-mist-200 bg-mist-50 px-4 py-3">
           <p className="text-sm text-ink-700">
             {b.selected.length
               ? `${b.selected.length} chosen · ${formatCents(b.totalCents)}`

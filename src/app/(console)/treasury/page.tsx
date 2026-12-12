@@ -6,6 +6,7 @@ import { ListFilters } from "@/components/tables/ListFilters";
 import { ListFooter } from "@/components/tables/ListToolbar";
 import { LedgerTable } from "@/components/treasury/LedgerTable";
 import { ReserveActions } from "@/components/treasury/ReserveActions";
+import { AdminWalletPanel, CompanyLedgers } from "@/components/treasury/AdminWallet";
 import { DataTable, EmptyState, ErrorState, Facts, LocalTime, Notice, Panel, type Column } from "@/components/ui";
 import { getLedger, getTreasury } from "@/lib/api/treasury-data";
 import { can } from "@/lib/permissions";
@@ -75,6 +76,14 @@ function Overview({ data: t, canManage }: { data: TreasuryData; canManage: boole
           The reserve fund is under its alert limit (Settings → Rules). Every admin has been emailed. Payouts and company funding come out of it.
         </p>
       )}
+      {t.reserveShort && (
+        <p role="alert" className="rounded-2xl border border-danger-700/30 bg-danger-50 px-4 py-3 text-sm font-medium text-danger-700">
+          If companies pay nothing more, open funding rounds need {formatCents(t.roundExposureCents)} from the reserve fund, more than it holds. Top it up or ask the companies to pay back first.
+        </p>
+      )}
+      {!t.reserveShort && t.roundExposureCents > 0 && (
+        <Notice tone="info">Open funding rounds could need up to {formatCents(t.roundExposureCents)} from the reserve fund if their companies pay nothing more.</Notice>
+      )}
       {t.checks && !t.checks.balanced && (
         <p role="alert" className="rounded-2xl border border-danger-700/30 bg-danger-50 px-4 py-3 text-sm font-medium text-danger-700">
           The last check found the accounts off by {formatCents(Math.abs(t.checks.differenceCents))} (<LocalTime iso={t.checks.checkedAt} />). Every admin has been emailed. Don&apos;t record anything until it&apos;s understood.
@@ -82,7 +91,9 @@ function Overview({ data: t, canManage }: { data: TreasuryData; canManage: boole
       )}
       {!t.checks && <Notice tone="caution">The hourly balance check hasn&apos;t run yet, so these totals aren&apos;t confirmed.</Notice>}
 
-      {canManage && <ReserveActions />}
+      {canManage && <ReserveActions byTx={t.reserveByTx} />}
+      {t.adminWallet && <AdminWalletPanel wallet={t.adminWallet} />}
+      <CompanyLedgers companies={t.companies} />
       <Panel title="Balances">
         <Facts
           items={[

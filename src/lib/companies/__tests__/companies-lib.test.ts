@@ -1,7 +1,8 @@
 import { parseActingAs, serializeActingAs } from "@/lib/api/acting";
 import { fileError, fileHint } from "@/lib/companies/files";
 import { COMPANY_CATEGORIES, applicationStatus, categoryOptions, companyStatus } from "@/lib/companies/labels";
-import { emptyProfileInput, profileErrors, profileToInput, setupChecklist, toProfileChanges } from "@/lib/companies/profile";
+import { LEGAL_STRUCTURES, TRUST_CHECKS, legalStructureLabel } from "@/lib/companies/labels";
+import { LEADERS_MAX, emptyProfileInput, profileEditors, profileErrors, profileStrength, profileToInput, setupChecklist, toProfileChanges, type ProfileInput } from "@/lib/companies/profile";
 import { makeProfile } from "@/test/factories";
 
 describe("profile form", () => {
@@ -21,6 +22,20 @@ describe("profile form", () => {
       website: "https://dhakatea.example",
       logoFileId: "fil_3",
       documents: [{ fileId: "fil_9", title: "Company registration" }],
+      legalName: "Dhaka Tea Company Limited",
+      tagline: "Black tea, grown and packed in Sylhet.",
+      legalStructure: "private_limited",
+      tradeLicenseNumber: "TRAD/DNCC/012345",
+      taxId: "123456789012",
+      address: { line: "House 12, Road 5", city: "Dhaka", postalCode: "1212", country: "BD" },
+      contactEmail: "investors@dhakatea.example",
+      contactPhone: "+8801712345678",
+      socialLinks: { linkedin: "https://linkedin.com/company/dhakatea" },
+      leaders: [{ name: "Nadia Rahman", role: "Managing Director", linkedinUrl: null }],
+      certifications: ["BSTI"],
+      annualRevenueCents: 125000000,
+      auditor: "Rahman Rahman Huq",
+      bankName: "BRAC Bank",
     });
   });
 
@@ -55,6 +70,95 @@ describe("profile form", () => {
     const fresh = makeProfile({ logoFileId: null, about: " ", productCount: 0 });
     expect(setupChecklist(fresh, 1).map((s) => s.done)).toEqual([false, false, false, false]);
     expect(setupChecklist(makeProfile(), 2).every((s) => s.done)).toBe(true);
+  });
+});
+
+describe("trust profile", () => {
+  it("checks contact details, social pages and leaders", () => {
+    const input: ProfileInput = {
+      ...emptyProfileInput(),
+      name: "Tea",
+      tagline: "x".repeat(141),
+      legalStructure: "corporation",
+      contactEmail: "not-an-email",
+      contactPhone: "call me",
+      annualRevenue: "lots",
+      socialLinks: { ...emptyProfileInput().socialLinks, facebook: "facebook.com/tea" },
+      leaders: [
+        { name: "", role: "", linkedinUrl: "" },
+        { name: "Nadia", role: "", linkedinUrl: "linkedin" },
+        { name: "", role: "CFO", linkedinUrl: "" },
+      ],
+    };
+    expect(profileErrors(input)).toEqual({
+      tagline: "Keep this under 140 characters.",
+      legalStructure: "Choose a legal structure.",
+      contactEmail: "Enter an email address, like hello@company.com.",
+      contactPhone: "Enter the number with its country code, like +8801712345678.",
+      annualRevenue: "Enter an amount in dollars, like 1,250,000.",
+      "socialLinks.facebook": "Enter the full address, starting with https://",
+      "leaders.1.role": "Enter their role, like Managing Director.",
+      "leaders.1.linkedinUrl": "Enter the full address, starting with https://",
+      "leaders.2.name": "Enter their name.",
+    });
+    const many = { ...emptyProfileInput(), name: "Tea", leaders: Array.from({ length: LEADERS_MAX + 1 }, () => ({ name: "A", role: "B", linkedinUrl: "" })) };
+    expect(profileErrors(many)).toHaveProperty("leaders");
+  });
+
+  it("drops blank leaders and empty social pages when sending", () => {
+    const changes = toProfileChanges({
+      ...emptyProfileInput(),
+      name: "Tea",
+      contactEmail: " Hello@Tea.Example ",
+      certifications: "ISO 9001, Halal",
+      annualRevenue: "1,250,000",
+      socialLinks: { ...emptyProfileInput().socialLinks, x: " https://x.com/tea " },
+      leaders: [{ name: " Nadia ", role: " MD ", linkedinUrl: "" }, { name: "", role: "", linkedinUrl: "" }],
+    });
+    expect(changes).toMatchObject({
+      contactEmail: "hello@tea.example",
+      certifications: ["ISO 9001", "Halal"],
+      annualRevenueCents: 125000000,
+      socialLinks: { x: "https://x.com/tea" },
+      leaders: [{ name: "Nadia", role: "MD", linkedinUrl: null }],
+      legalStructure: null,
+      address: { line: null, city: null, postalCode: null, country: null },
+    });
+  });
+
+  it("scores how complete the profile is", () => {
+    const empty = profileStrength(emptyProfileInput());
+    expect(empty).toMatchObject({ score: 0, level: "weak" });
+    expect(empty.items.every((i) => !i.done)).toBe(true);
+    const full = profileStrength({ ...profileToInput(makeProfile()), about: "We grow, pack and sell black tea from our own gardens in Sylhet, to shops across Bangladesh." });
+    expect(full).toMatchObject({ score: 100, level: "strong" });
+    const half = profileStrength({ ...emptyProfileInput(), legalName: "A", legalStructure: "llp", tradeLicenseNumber: "1", addressLine: "x", city: "y", hqCountry: "BD", contactEmail: "a@b.co", contactPhone: "+1", website: "https://a.co" });
+    expect(half).toMatchObject({ score: 55, level: "good" });
+  });
+
+  it("edits countries, social pages and leaders through one setter", () => {
+    let values = emptyProfileInput();
+    const set = <K extends keyof ProfileInput>(key: K, value: ProfileInput[K]) => {
+      values = { ...values, [key]: value };
+    };
+    profileEditors(values, set).toggleCountry("BD");
+    profileEditors(values, set).toggleCountry("BD");
+    profileEditors(values, set).setSocial("youtube", "https://youtube.com/@tea");
+    profileEditors(values, set).addLeader();
+    profileEditors(values, set).setLeader(0, "role", "Founder");
+    expect(values).toMatchObject({ countries: [], socialLinks: { youtube: "https://youtube.com/@tea" }, leaders: [{ name: "", role: "Founder", linkedinUrl: "" }] });
+    profileEditors(values, set).removeLeader(0);
+    expect(values.leaders).toEqual([]);
+    values = { ...values, leaders: Array.from({ length: LEADERS_MAX }, () => ({ name: "", role: "", linkedinUrl: "" })) };
+    profileEditors(values, set).addLeader();
+    expect(values.leaders).toHaveLength(LEADERS_MAX);
+  });
+
+  it("names legal structures and checks", () => {
+    expect(legalStructureLabel("llp")).toBe("Limited liability partnership");
+    expect(legalStructureLabel(null)).toBeNull();
+    expect(LEGAL_STRUCTURES).toHaveLength(6);
+    expect(TRUST_CHECKS.map((c) => c.value)).toContain("owner_identity");
   });
 });
 

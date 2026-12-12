@@ -19,6 +19,11 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
+    // Dev only. The separate debug channel crashes React's stream reader in
+    // 16.4 ("Cannot read properties of null (reading 'enqueueModel')") when a
+    // request id's debug data is read twice. Off, debug info rides in the RSC
+    // stream as before. Try turning it back on after upgrading Next.js.
+    reactDebugChannel: false,
   },
   cacheComponents: true,
   partialPrefetching: true,

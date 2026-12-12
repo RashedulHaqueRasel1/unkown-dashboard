@@ -3,6 +3,7 @@
 import { useCompanyAdmin } from "@/hooks/companies/useCompanyAdmin";
 import { Button, Checkbox, Dialog, Field, FormError, Notice, TextArea, TextInput, errorProps } from "@/components/ui";
 import type { CompanyAdmin } from "@/types/companies";
+import { TrustChecksField } from "./ProfileFields";
 
 /**
  * What an admin can do on a company's page: act as it (flow F10), change the
@@ -10,7 +11,7 @@ import type { CompanyAdmin } from "@/types/companies";
  * change asks for a reason for the audit log.
  */
 export function CompanyAdminActions({ company }: { company: CompanyAdmin }) {
-  const { suspend, owner, details, actAs, startingActAs, actAsError } = useCompanyAdmin(company);
+  const { suspend, owner, details, toggleCheck, actAs, startingActAs, actAsError } = useCompanyAdmin(company);
   const suspending = company.status === "active";
 
   return (
@@ -19,7 +20,7 @@ export function CompanyAdminActions({ company }: { company: CompanyAdmin }) {
         <Button tone="primary" busy={startingActAs} busyLabel="Opening…" onClick={() => void actAs()}>
           Act as this company
         </Button>
-        <Button onClick={details.open}>Edit admin details</Button>
+        <Button onClick={details.open}>Verification and admin details</Button>
         <Button onClick={owner.open}>Set a new owner</Button>
         <Button tone={suspending ? "quiet" : "secondary"} onClick={suspend.open}>
           {suspending ? "Suspend company" : "Reactivate company"}
@@ -86,7 +87,8 @@ export function CompanyAdminActions({ company }: { company: CompanyAdmin }) {
       <Dialog
         open={details.isOpen}
         onClose={details.close}
-        title="Edit admin details"
+        title="Verification and admin details"
+        wide
         error={details.error}
         onSubmit={details.submit}
         actions={
@@ -104,6 +106,11 @@ export function CompanyAdminActions({ company }: { company: CompanyAdmin }) {
           checked={details.values.verified}
           onChange={(e) => details.setValue("verified", e.target.checked)}
         />
+        <fieldset>
+          <legend className="text-[13px] font-medium text-ink-900">What you have checked</legend>
+          <p className="mt-1 mb-3 text-xs text-ink-500">Each tick shows on the company page as “Checked by Unisonex”.</p>
+          <TrustChecksField checked={details.values.trustChecks} onToggle={toggleCheck} />
+        </fieldset>
         <Field id="details-slug" label="Address name" hint={`In the investor app's address: /companies/${details.values.slug || "…"}`} error={details.fieldErrors.slug}>
           <TextInput id="details-slug" value={details.values.slug} onChange={(e) => details.setValue("slug", e.target.value)} {...errorProps("details-slug", details.fieldErrors.slug)} />
         </Field>

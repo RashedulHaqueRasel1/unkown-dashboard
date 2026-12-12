@@ -29,6 +29,8 @@ describe("audit decoders", () => {
   it("decode an entry, keeping any JSON in before and after", () => {
     const entry = makeAuditEntry({ changes: [{ field: "limits", before: { max: 1 }, after: null }] });
     expect(auditEntry(entry)).toEqual({ ok: true, value: entry });
+    // No label: the id stands in.
+    expect(auditEntry({ ...entry, entity: { ...entry.entity, label: null } })).toMatchObject({ ok: true, value: { entity: { label: entry.entity.id } } });
   });
 
   it("decode a system actor with nobody on behalf", () => {

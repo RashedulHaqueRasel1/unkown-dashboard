@@ -1,8 +1,9 @@
 import { countries } from "@/lib/utils/countries";
+import { APP_TIME_ZONE } from "@/lib/utils/time";
 
 /**
  * How values read on screen (plan, section 8): money always as `$` with two
- * decimals, times in the admin's own time zone with UTC beside them, and
+ * decimals, times in Bangladesh time (lib/utils/time), and
  * codes turned into words. Pure, so it can be tested.
  */
 
@@ -41,26 +42,16 @@ const bands: Record<string, string> = {
 /** The revenue and raise bands from the application form. */
 export const bandLabel = (band: string) => bands[band] ?? humanize(band);
 
-const timeOnly = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" });
-const dateOnly = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const dateOnly = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric", timeZone: APP_TIME_ZONE });
+const dateTime = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone: APP_TIME_ZONE });
 
-/** "1 Dec 2026, 15:17 UTC": what the server renders before the browser knows the time zone. */
-export function formatUtc(iso: string): string {
-  return `${dateOnly.format(new Date(iso))}, ${timeOnly.format(new Date(iso))} UTC`;
+/** "1 Dec 2026, 9:17 pm": a moment in Bangladesh time (lib/utils/time), the same on the server and in the browser. */
+export function formatTime(iso: string): string {
+  const p = Object.fromEntries(dateTime.formatToParts(new Date(iso)).map((part) => [part.type, part.value]));
+  return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} ${String(p.dayPeriod).toLowerCase()}`;
 }
 
-/** "1 Dec 2026, 9:17 pm (15:17 UTC)" in the given time zone (the admin's own in the browser). */
-export function formatLocalWithUtc(iso: string, timeZone?: string): string {
-  const date = new Date(iso);
-  const p = Object.fromEntries(
-    new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true, timeZone })
-      .formatToParts(date)
-      .map((part) => [part.type, part.value]),
-  );
-  return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} ${String(p.dayPeriod).toLowerCase()} (${timeOnly.format(date)} UTC)`;
-}
-
-/** "1 Dec 2026": a date only, for joined and created dates. */
+/** "1 Dec 2026": a date only, in Bangladesh time, for joined and created dates. */
 export const formatDate = (iso: string) => dateOnly.format(new Date(iso));
 
 /** How long something has waited: "12 min", "5h", "3 days". */
@@ -95,3 +86,12 @@ export function formatBytes(bytes: number): string {
 export function groupsOfFour(text: string): string[] {
   return text.replace(/\s+/g, "").match(/.{1,4}/g) ?? [];
 }
+
+/** Up to two initials for an avatar: "Arif Rahman" → "AR", "rahim" → "R". */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "?";
+  const letters = parts.length === 1 ? parts[0][0] : `${parts[0][0]}${parts[parts.length - 1][0]}`;
+  return letters.toUpperCase();
+}
+

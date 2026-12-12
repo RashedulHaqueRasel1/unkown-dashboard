@@ -1,6 +1,6 @@
-import { array, boolean, integer, isoDateTime, nullable, object, string, withDefault, type Decoder } from "@/lib/api/decode";
+import { array, boolean, integer, isoDateTime, nullable, object, oneOf, string, withDefault, type Decoder } from "@/lib/api/decode";
 import { actor } from "@/lib/api/schemas/audit";
-import type { CompanyFunding, LedgerEntry, ProductFunding, Treasury } from "@/types/treasury";
+import type { AdminWallet, CompanyFunding, CompanyLedger, LedgerEntry, ProductFunding, RoundFunding, Treasury } from "@/types/treasury";
 
 /** Decoders for docs/admin/backend-docs/09-money-flow.md. Every amount is required: a balance is never guessed. */
 
@@ -36,6 +36,11 @@ export const treasury: Decoder<Treasury> = object({
   platformCosts: object({ lowRiskProtectionCents: integer, notRecoveredCents: integer, underpaidSettlementsCents: integer }),
   companiesBehind: withDefault(array(object({ companyId: string, name: string, outstandingCents: integer, oldestDueAt: withDefault(nullable(isoDateTime), null) })), []),
   reserveLow: withDefault(boolean, false),
+  roundExposureCents: withDefault(integer, 0),
+  reserveShort: withDefault(boolean, false),
+  reserveByTx: withDefault(boolean, false),
+  adminWallet: withDefault(nullable((input, path) => adminWallet(input, path)), null),
+  companies: withDefault(array((input, path) => companyLedger(input, path), { skipInvalid: true }), [] as CompanyLedger[]),
   checks: withDefault(nullable(object({ balanced: boolean, differenceCents: withDefault(integer, 0), checkedAt: isoDateTime })), null),
 });
 
@@ -49,6 +54,48 @@ const productFunding: Decoder<ProductFunding> = object({
   dueThrough: withDefault(nullable(isoDateTime), null),
 });
 
+const roundFunding: Decoder<RoundFunding> = object({
+  productId: string,
+  name: string,
+  round: integer,
+  plan: oneOf(["high_risk", "low_risk"] as const),
+  raisedCents: integer,
+  releasedCents: integer,
+  repaidCents: integer,
+  owedCents: integer,
+  shortCents: integer,
+  debtCents: integer,
+  balanceCents: withDefault(integer, 0),
+  releasableCents: withDefault(integer, 0),
+  status: withDefault(nullable(string), null),
+  payoutAt: withDefault(nullable(isoDateTime), null),
+});
+
+const adminWallet: Decoder<AdminWallet> = object({
+  fundingRaisedCents: integer,
+  paidToInvestorsCents: integer,
+  paidToCompaniesCents: integer,
+  receivedFromCompaniesCents: integer,
+  reserveFundCents: integer,
+  investorWalletsCents: integer,
+  runningInvestmentsCents: integer,
+  platformRevenueCents: integer,
+  companiesOweCents: integer,
+  adminOwesCompaniesCents: integer,
+  debtToReserveCents: integer,
+});
+
+const companyLedger: Decoder<CompanyLedger> = object({
+  companyId: string,
+  name: string,
+  raisedCents: integer,
+  paidCents: integer,
+  receivedCents: integer,
+  debtCents: integer,
+  balanceCents: integer,
+  rounds: withDefault(array(roundFunding, { skipInvalid: true }), [] as RoundFunding[]),
+});
+
 /** A120, A124. */
 export const companyFunding: Decoder<CompanyFunding> = object({
   currency: withDefault(string, "USD"),
@@ -58,5 +105,8 @@ export const companyFunding: Decoder<CompanyFunding> = object({
   receivedCents: integer,
   outstandingCents: integer,
   byProduct: withDefault(array(productFunding), [] as ProductFunding[]),
+  rounds: withDefault(array(roundFunding, { skipInvalid: true }), [] as RoundFunding[]),
+  roundDebtCents: withDefault(integer, 0),
+  balanceCents: withDefault(integer, 0),
   entries: withDefault(array(ledgerEntry, { skipInvalid: true }), [] as LedgerEntry[]),
 });

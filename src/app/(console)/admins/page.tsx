@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AdminList } from "@/components/admins/AdminList";
 import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn } from "@/components/shell/SignedIn";
 import { ListFooter } from "@/components/tables/ListToolbar";
-import { ErrorState } from "@/components/ui";
+import { StatusTabs } from "@/components/tables/StatusTabs";
+import { ErrorState, StatGrid, StatTile } from "@/components/ui";
 import { ADMIN_QUERY, ADMIN_STATUSES } from "@/lib/admins/labels";
 import { getAdmins } from "@/lib/api/admin-data";
-import { listHref, parseListQuery } from "@/lib/tables/query";
-import { cn } from "@/lib/utils/cn";
-import type { ListQuery } from "@/types/shared";
+import { countTotals } from "@/lib/tables/counts";
+import { parseListQuery } from "@/lib/tables/query";
 
 export const metadata: Metadata = { title: "Admins" };
 
@@ -26,12 +25,24 @@ export default function AdminsPage({ searchParams }: PageProps<"/admins">) {
 
 async function Admins({ selfId, searchParams }: { selfId: string; searchParams: PageProps<"/admins">["searchParams"] }) {
   const query = parseListQuery(await searchParams, ADMIN_QUERY);
-  const res = await getAdmins(query);
+  const [res, n] = await Promise.all([
+    getAdmins(query),
+    countTotals(getAdmins, { all: {}, active: { status: "active" }, invited: { status: "invited" }, suspended: { status: "suspended" } }),
+  ]);
+  const tabs = [{ value: null, label: "All" }, ...ADMIN_STATUSES];
 
   return (
     <ConsolePage>
       <PageHeader title="Admins" meta="Invite, suspend and reset two-step sign-in. Each change asks for your code and is written to the audit log." />
-      <StatusTabs query={query} />
+      <StatGrid className="mt-6">
+        <StatTile label="All admins" value={n.all} hint="Everyone with an admin account" icon="shield" href={PATH} current={query.status === null} />
+        <StatTile label="Active" value={n.active} hint="Can sign in now" icon="check" tone="green" href="/admins?status=active" current={query.status === "active"} />
+        <StatTile label="Invited" value={n.invited} hint="Haven't accepted yet" icon="mail" tone="caution" href="/admins?status=invited" current={query.status === "invited"} />
+        <StatTile label="Suspended" value={n.suspended} hint="Can't sign in" icon="lock" tone="danger" href="/admins?status=suspended" current={query.status === "suspended"} />
+      </StatGrid>
+      <div className="mt-6">
+        <StatusTabs pathname={PATH} query={query} statuses={tabs} counts={{ "": n.all, ...n }} />
+      </div>
       <div className="mt-5 flex flex-col gap-4">
         {res.ok ? (
           <>
@@ -46,27 +57,3 @@ async function Admins({ selfId, searchParams }: { selfId: string; searchParams: 
   );
 }
 
-/** A10 filters by status only, so the list has tabs and no search. */
-function StatusTabs({ query }: { query: ListQuery }) {
-  const tabs = [{ value: null, label: "All" }, ...ADMIN_STATUSES];
-  return (
-    <nav aria-label="Filter by status" className="-mx-1 mt-6 overflow-x-auto">
-      <ul className="flex gap-1 px-1">
-        {tabs.map((t) => (
-          <li key={t.label}>
-            <Link
-              href={listHref(PATH, query, { status: t.value })}
-              aria-current={query.status === t.value ? "page" : undefined}
-              className={cn(
-                "inline-flex min-h-11 items-center rounded-full px-4 text-sm whitespace-nowrap transition-colors",
-                query.status === t.value ? "bg-pine-900 font-semibold text-white" : "text-ink-500 hover:bg-sand-100 hover:text-ink-900",
-              )}
-            >
-              {t.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
-}

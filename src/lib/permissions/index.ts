@@ -51,6 +51,7 @@ export const ADMIN_PERMISSIONS = [
   "dashboard.read",
   "treasury.read",
   "treasury.manage",
+  "wallet.manage",
   "company.funding",
 ] as const;
 

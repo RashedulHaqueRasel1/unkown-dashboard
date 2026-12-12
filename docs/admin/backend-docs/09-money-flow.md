@@ -75,6 +75,7 @@ always balance.
 | `reserve_fund` | The platform's own money | |
 | `platform_revenue` | Fees taken | |
 | `company:{companyId}` | What the company has been sent minus what it has paid back. Can be negative when it paid more than it was sent | |
+| `round:{campaignId}` | A funding round's money apart from the principal: below 0 by what was sent to the company, back up as it repays, plus what the reserve covered | |
 | `outside` | Money entering or leaving the platform (deposits, withdrawals, top-ups, payments to and from companies) | |
 
 ## How each event moves money
@@ -103,6 +104,13 @@ always balance.
 | A119 revenue transfer | `platform_revenue` | `reserve_fund` or `outside` | |
 | A121 sent to a company | `reserve_fund` | `company:{id}` | |
 | A122 received from a company | `company:{id}` | `reserve_fund` | |
+| A125 round money sent (`round_release`) | `round:{campaign}` | `company:{id}` | The amount sent |
+| A126 round repayment (`round_repayment`) | `company:{id}` | `round:{campaign}` | The amount received |
+| Round payout, principal | `product_pool:{id}` | `investor_available` | `amountCents` |
+| Round payout, profit (`round_return`) | `round:{campaign}` | `investor_available` | `profitCents` |
+| Round payout, loss (`round_loss`) | `product_pool:{id}` | `round:{campaign}` | `−profitCents` (the principal paid is smaller) |
+| Round short at payout (`round_shortfall`) | `reserve_fund` | `round:{campaign}` | What the round can't cover, before paying the investor |
+| Round debt paid back (`round_debt_repaid`) | `round:{campaign}` | `reserve_fund` | After A126, up to what the reserve covered |
 
 **Why the Low risk floor and "not recovered" cost the reserve:** in both, the
 investor got more than the unit value earned. For the floor, the shortfall is
@@ -252,6 +260,65 @@ another way; then `reference` is required.
 **If a company doesn't pay**, payouts to investors still happen on time from
 the reserve fund. The company shows in `companiesBehind` and in the admin
 dashboard; admins decide what to do (talk to them, pause the campaign).
+
+## Round money
+
+Each funding round ([03](03-products-campaigns.md#funding-rounds)) keeps its
+money in `round:{campaignId}`, apart from the frozen principal in
+`product_pool`. `ProductAdmin.round.money` and the Funding page
+(`CompanyFunding.rounds`) show:
+
+| Field | Notes |
+| --- | --- |
+| `raisedCents` | What investors put in |
+| `releasedCents`, `releasedAt` | Sent to the company (A125) |
+| `repaidCents` | Received back (A126) |
+| `runningCents` | Principal of running investments |
+| `owedCents` | What running investments will be paid: Low risk, principal plus the fixed return; High risk, the profit still to pay |
+| `cashCents` | What the round account holds now |
+| `shortCents` | What is missing for `owedCents` today. The reserve covers it at payout if the company hasn't paid |
+| `reserveCents` | What the reserve has covered so far |
+| `debtCents` | What the company still owes the reserve |
+
+**Low risk timeline:** investors invest → funding ends → A125 sends the
+money (only after funding ends) → the company works → A126 records the
+repayment (`raised × (1 + percent)`) → on `payoutAt` everyone is paid. If
+the repayment is late or short, the reserve pays the difference, the
+campaign's `reserveCents` grows, and the company **can't open a new round**
+until a later A126 pays it back.
+
+**High risk:** the profit of a winning slot comes from the round account
+(money the company repaid, or losses of other slots); if it is short, the
+reserve pays and it becomes the company's debt. A125 can send the company
+what isn't needed for running slots.
+
+### A125. Send round money to the company
+
+`POST /admin/products/{id}/round/release`, `company.funding`, step-up,
+`Idempotency-Key`. Body `{ "amountCents", "reference", "reason" }`. Answers
+the `ProductAdmin`.
+
+| Error | When |
+| --- | --- |
+| `409 not_a_round` | Not an approved funding round |
+| `409 round_still_raising` | Low risk, before funding ends |
+| `422 insufficient_balance` | More than can be sent now (`availableCents` says how much) |
+
+### A126. Record a round repayment
+
+`POST /admin/products/{id}/round/repayment`, `company.funding`, step-up,
+`Idempotency-Key`. Body `{ "amountCents", "reference", "receivedAt", "reason"? }`.
+Then, if the round now holds more than its investors are owed and the
+reserve covered some of it before, that part goes back to the reserve
+(`round_debt_repaid`). Answers the `ProductAdmin`.
+
+### Reserve exposure
+
+`Treasury` (A115) adds `roundExposureCents` (the sum of `shortCents` over
+open rounds: what the reserve would pay if no company repaid) and
+`reserveShort` (`true` when the reserve is below that). The ledger check
+emails admins when `reserveShort` becomes true. `companiesBehind` includes
+round debt.
 
 ## A123. Reverse an entry
 

@@ -93,8 +93,8 @@ describe("useProfileForm", () => {
     jest.mocked(updateProfile).mockResolvedValue({ ok: true, data: makeProfile() });
     const { result } = renderHook(() => useProfileForm(makeProfile()));
     act(() => result.current.set("about")("New text."));
-    act(() => result.current.toggleCountry("GB"));
-    act(() => result.current.toggleCountry("AE"));
+    act(() => result.current.editors.toggleCountry("GB"));
+    act(() => result.current.editors.toggleCountry("AE"));
     expect(result.current.values.countries).toEqual(["BD", "AE"]);
     await act(() => result.current.submit());
     expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({ about: "New text.", countries: ["BD", "AE"] }));

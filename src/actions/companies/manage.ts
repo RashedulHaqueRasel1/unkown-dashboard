@@ -8,7 +8,7 @@ import { apiWrite, noContent, reasonError } from "@/lib/api/write";
 import { can } from "@/lib/permissions";
 import { isEmail, isFilled, isToken } from "@/lib/utils/validation";
 import { profileErrors, type ProfileInput, toProfileChanges } from "@/lib/companies/profile";
-import type { ActingAs, AdminCompanyChanges, CompanyAdmin, CompanyCreated } from "@/types/companies";
+import type { ActingAs, AdminCompanyChanges, CompanyAdmin, CompanyCreated, TrustCheck } from "@/types/companies";
 import type { ActionResult } from "@/types/shared";
 
 /** Running companies as an admin (flows F3, F10; A23 to A27). */
@@ -16,12 +16,21 @@ import type { ActionResult } from "@/types/shared";
 const path = (id: string) => `/admin/companies/${encodeURIComponent(id)}`;
 const badId = (): ActionResult<never> => ({ ok: false, error: { code: "not_found", message: "This company no longer exists.", status: 404 } });
 
-export type CreateCompanyInput = ProfileInput & { registrationNumber: string; ownerEmail: string; ownerName: string; reason: string };
+export type CreateCompanyInput = ProfileInput & {
+  registrationNumber: string;
+  /** Admin-only: the Verified badge and what was checked, set at once for a company met in person. */
+  verified: boolean;
+  trustChecks: TrustCheck[];
+  ownerEmail: string;
+  ownerName: string;
+  reason: string;
+};
 
 /** A23. A company without an application (testing, or one met by phone). Invites the owner. */
 export async function createCompany(input: CreateCompanyInput): Promise<ActionResult<CompanyCreated>> {
   const fields = profileErrors(input);
   if (!isFilled(input?.name)) fields.name = "Enter the company's name.";
+  if (!isFilled(input?.category)) fields.category = "Choose what the company sells.";
   if (!isFilled(input?.registrationNumber)) fields.registrationNumber = "Enter the registration number.";
   if (!isEmail(input?.ownerEmail)) fields.ownerEmail = "Enter the owner's email address, like name@example.com.";
   if (!isFilled(input?.ownerName)) fields.ownerName = "Enter the owner's name.";
@@ -32,6 +41,8 @@ export async function createCompany(input: CreateCompanyInput): Promise<ActionRe
   return apiWrite("/admin/companies", "POST", {
     ...toProfileChanges(input),
     registrationNumber: input.registrationNumber.trim(),
+    verified: input.verified === true,
+    trustChecks: Array.isArray(input.trustChecks) ? input.trustChecks : [],
     ownerEmail: input.ownerEmail.trim().toLowerCase(),
     ownerName: input.ownerName.trim(),
     reason: input.reason.trim(),
@@ -52,6 +63,7 @@ export async function updateCompanyAdmin(id: string, changes: AdminCompanyChange
   if (changes.verified !== undefined) body.verified = changes.verified === true;
   if (changes.slug !== undefined) body.slug = changes.slug;
   if (changes.registrationNumber !== undefined) body.registrationNumber = changes.registrationNumber?.trim();
+  if (changes.trustChecks !== undefined) body.trustChecks = changes.trustChecks;
   return apiWrite(path(id), "PATCH", body, companyAdmin);
 }
 

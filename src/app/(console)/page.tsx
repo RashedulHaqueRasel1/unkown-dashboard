@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Attention, CompanyProducts, LiveCampaigns, Stat, Stats, ToDoList, Waiting } from "@/components/dashboard/Overview";
+import { CompanyProducts, Stat, Stats, ToDoList } from "@/components/dashboard/Overview";
+import { LiveOverview } from "@/components/overview/LiveOverview";
 import { ConsolePage, PageTitle } from "@/components/shell/ConsoleShell";
 import { SignedIn, type SignedInConsole } from "@/components/shell/SignedIn";
 import { EmptyState, ErrorState, Icon, Notice, Panel, StatusBadge } from "@/components/ui";
 import { getCompanyProfile, getTeam } from "@/lib/api/company-data";
-import { getAdminDashboard, getCompanyDashboard } from "@/lib/api/dashboard-data";
+import { getCompanyDashboard } from "@/lib/api/dashboard-data";
+import { getOverview } from "@/lib/api/overview-data";
+import { parseRange } from "@/lib/overview/range";
 import { seesCompany } from "@/lib/auth/require-staff";
 import { setupChecklist } from "@/lib/companies/profile";
 import { can, isCompanyOwner } from "@/lib/permissions";
@@ -22,19 +25,25 @@ export const metadata: Metadata = { title: "Dashboard" };
  * the live campaigns (A112). A company sees its "To do", its totals and its
  * products (A114); a new company's owner also sees the first steps (flow F3).
  */
-export default function DashboardPage() {
-  return <SignedIn>{(c) => (seesCompany(c.user, c.actingAs) ? <CompanyDashboard console={c} /> : <AdminDashboard user={c.user} />)}</SignedIn>;
+export default function DashboardPage({ searchParams }: PageProps<"/">) {
+  return (
+    <SignedIn>{(c) => (seesCompany(c.user, c.actingAs) ? <CompanyDashboard console={c} /> : <AdminDashboard user={c.user} searchParams={searchParams} />)}</SignedIn>
+  );
 }
 
 const firstName = (name: string) => name.split(" ")[0];
 
-async function AdminDashboard({ user }: { user: StaffUser }) {
+/**
+ * The live Overview (admin docs, "Overview"): the first answer is read here so
+ * the screen opens with figures; after that it stays live in the browser.
+ */
+async function AdminDashboard({ user, searchParams }: { user: StaffUser; searchParams: PageProps<"/">["searchParams"] }) {
   if (!can(user, "dashboard.read")) {
     return (
       <ConsolePage>
         <PageTitle>Dashboard</PageTitle>
         <p className="mt-1 text-[15px] text-ink-500">Signed in as {firstName(user.name)}.</p>
-        <div className="mt-8 rounded-2xl border border-ink-900/10">
+        <div className="mt-8 card">
           <EmptyState icon="inbox" title="Nothing to show here">
             Open a screen from the menu.
           </EmptyState>
@@ -43,25 +52,18 @@ async function AdminDashboard({ user }: { user: StaffUser }) {
     );
   }
 
-  const [res, now] = await Promise.all([getAdminDashboard(), requestTime()]);
+  const range = parseRange((await searchParams).range);
+  const [res, now] = await Promise.all([getOverview(range), requestTime()]);
   return (
     <ConsolePage>
-      <PageTitle>Dashboard</PageTitle>
-      <p className="mt-1 text-[15px] text-ink-500">Signed in as {firstName(user.name)}. &ldquo;Today&rdquo; is the UTC day; figures can be a minute old.</p>
+      <PageTitle>Welcome back, {firstName(user.name)}</PageTitle>
+      <p className="mt-1 text-[15px] text-ink-500">Everything on the platform, live. Times are in Bangladesh time, and &ldquo;today&rdquo; starts at midnight there.</p>
       {res.ok ? (
-        <div className="mt-6 flex flex-col gap-6">
-          <Waiting data={res.data} />
-          <Stats>
-            <Stat label="Invested now" value={formatCents(res.data.investedNowCents)} />
-            <Stat label="Investors" value={formatNumber(res.data.investorCount)} />
-            <Stat label="Deposits today" value={formatCents(res.data.todayDepositsCents)} />
-            <Stat label="Withdrawals today" value={formatCents(res.data.todayWithdrawalsCents)} />
-          </Stats>
-          <Attention data={res.data} now={now} />
-          <LiveCampaigns rows={res.data.liveCampaigns} />
+        <div className="mt-6">
+          <LiveOverview initial={res.data} initialRange={range} start={now} canRecordExpense={can(user, "treasury.manage")} />
         </div>
       ) : (
-        <ErrorState className="mt-6" title="The dashboard didn't load" message={res.error.message} />
+        <ErrorState className="mt-6" title="The overview didn't load" message={res.error.message} />
       )}
     </ConsolePage>
   );
@@ -88,12 +90,12 @@ async function CompanyDashboard({ console: { user, actingAs } }: { console: Sign
 
       {res.ok ? (
         <div className="mt-6 flex flex-col gap-6">
-          <ToDoList data={res.data} />
           <Stats>
-            <Stat label="Raised" value={formatCents(res.data.raisedCents)} hint="In your products' campaigns." />
-            <Stat label="Investors" value={formatNumber(res.data.investorCount)} />
-            <Stat label="Paid to investors" value={formatCents(res.data.paidToInvestorsCents)} hint="All time." />
+            <Stat label="Raised" value={formatCents(res.data.raisedCents)} hint="In your products' campaigns." icon="chart" accent />
+            <Stat label="Investors" value={formatNumber(res.data.investorCount)} icon="users" />
+            <Stat label="Paid to investors" value={formatCents(res.data.paidToInvestorsCents)} hint="All time." icon="bank" />
           </Stats>
+          <ToDoList data={res.data} />
           <CompanyProducts rows={res.data.products} />
         </div>
       ) : (
@@ -108,13 +110,13 @@ function SetupSteps({ steps }: { steps: ReturnType<typeof setupChecklist> }) {
   if (steps.every((s) => s.done)) return null;
   const left = steps.filter((s) => !s.done).length;
   return (
-    <Panel title="Get your company ready" className="mt-8" actions={<span className="label-mono text-ink-400">{left} left</span>}>
-      <ol className="divide-y divide-ink-900/10">
+    <Panel title="Get your company ready" className="mt-8" actions={<span className="label-caps text-ink-400">{left} left</span>}>
+      <ol className="divide-y divide-mist-200">
         {steps.map((step, i) => (
           <li key={step.key}>
             <Link href={step.href} className="group flex min-h-12 items-center gap-4 py-2 text-[15px]">
-              <span className="label-mono w-6 shrink-0 text-ink-400">{String(i + 1).padStart(2, "0")}</span>
-              <span className={cn("flex-1", step.done ? "text-ink-500" : "text-ink-900 group-hover:underline")}>{step.label}</span>
+              <span className="label-caps w-6 shrink-0 text-ink-400">{String(i + 1).padStart(2, "0")}</span>
+              <span className={cn("flex-1", step.done ? "text-ink-500" : "text-ink-900 group-hover:text-green-700")}>{step.label}</span>
               {step.done ? <StatusBadge tone="success">Done</StatusBadge> : <Icon name="chevronRight" className="size-4 text-ink-400" />}
             </Link>
           </li>

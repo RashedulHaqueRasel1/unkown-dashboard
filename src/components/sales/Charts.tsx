@@ -12,7 +12,7 @@ const W = 720;
 const H = 160;
 const PAD = 4;
 
-/** Revenue per UTC day, last 30 days (plan, "Sales data"). */
+/** Revenue per sales day (the API's UTC day), last 30 days (plan, "Sales data"). */
 export function RevenueChart({ days }: { days: { day: string; revenueCents: number }[] }) {
   const max = Math.max(1, ...days.map((d) => d.revenueCents));
   const total = days.reduce((sum, d) => sum + d.revenueCents, 0);
@@ -27,7 +27,7 @@ export function RevenueChart({ days }: { days: { day: string; revenueCents: numb
         {days.map((d, i) => {
           const h = d.revenueCents > 0 ? Math.max(2, ((H - PAD) * d.revenueCents) / max) : 0;
           return (
-            <rect key={d.day} x={i * (bar + gap)} y={H - h} width={bar} height={h} rx={2} className="fill-pine-700">
+            <rect key={d.day} x={i * (bar + gap)} y={H - h} width={bar} height={h} rx={2} className="fill-green-500">
               <title>{`${d.day}: ${formatCents(d.revenueCents)}`}</title>
             </rect>
           );
@@ -60,7 +60,7 @@ export function UnitValueChart({ candles, compare, label }: { candles: Candle[];
   return (
     <figure className="flex flex-col gap-2">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label={label} preserveAspectRatio="none">
-        <path d={linePath(candles, min, max)} fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" className="stroke-pine-700" />
+        <path d={linePath(candles, min, max)} fill="none" strokeWidth={2} vectorEffect="non-scaling-stroke" className="stroke-green-700" />
         {compare && compare.length > 0 && (
           <path d={linePath(compare, min, max)} fill="none" strokeWidth={2} strokeDasharray="6 4" vectorEffect="non-scaling-stroke" className="stroke-caution-700" />
         )}
@@ -72,7 +72,7 @@ export function UnitValueChart({ candles, compare, label }: { candles: Candle[];
         {compare ? (
           <span className="flex gap-4">
             <span>
-              <span className="mr-1 inline-block h-0.5 w-4 bg-pine-700 align-middle" aria-hidden="true" />
+              <span className="mr-1 inline-block h-0.5 w-4 bg-green-700 align-middle" aria-hidden="true" />
               Now {candles.length ? formatUnitValue(lastOf(candles).c) : "—"}
             </span>
             <span>

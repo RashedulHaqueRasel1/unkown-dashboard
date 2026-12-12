@@ -101,7 +101,7 @@ export function NewMessage({ products }: { products: MessageProduct[] }) {
             </Field>
 
             {f.preview && (
-              <div className="flex flex-col gap-3 rounded-2xl border border-ink-900/10 bg-sand-50 p-4">
+              <div className="flex flex-col gap-3 rounded-2xl border border-mist-200 bg-mist-50 p-4">
                 <p className="text-sm font-semibold text-ink-900">
                   {count === 0 ? "Nobody matches yet, so nobody would get it." : `${count?.toLocaleString("en-US")} investor${count === 1 ? "" : "s"} will get this:`}
                 </p>

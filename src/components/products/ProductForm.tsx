@@ -4,11 +4,13 @@ import type { ReactNode } from "react";
 import { useProductForm, useRiskRemoval } from "@/hooks/products/useProductForm";
 import { COMPANY_CATEGORIES } from "@/lib/companies/labels";
 import { fileHint } from "@/lib/companies/files";
-import { commentsByField, DESCRIPTION_MAX, gatedValues, missingForReview, type ProductInput } from "@/lib/products/form";
+import { commentsByField, DESCRIPTION_MAX, gatedValues, type ProductInput } from "@/lib/products/form";
 import { changeTermsLabel } from "@/lib/products/campaign";
 import { fieldLabel, formatFieldValue, PLANS } from "@/lib/products/labels";
-import { Button, Checkbox, Dialog, Field, FormError, Icon, Notice, Panel, Select, StatusBadge, TextArea, TextInput, errorProps } from "@/components/ui";
+import { Button, Checkbox, DateTimeInput, Dialog, Field, FormError, Icon, Notice, Panel, Select, StatusBadge, TextArea, TextInput, Toast, errorProps } from "@/components/ui";
 import type { ProductAdmin } from "@/types/products";
+import { MAX_IMAGES } from "@/lib/products/round";
+import { RoundFields, RoundPreview } from "./RoundFields";
 
 type Props = {
   product: ProductAdmin;
@@ -31,11 +33,12 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
   const form = useProductForm(product, { companyId });
   const removal = useRiskRemoval(product.id, companyId);
   const comments = commentsByField(product.reviewComments);
-  const missing = form.live ? {} : missingForReview(product);
+  const missing = form.missing;
   const missingCount = Object.keys(missing).length;
   const gated = form.live;
   const termCount = Object.keys(form.pendingTerms).length;
   const draftLike = product.reviewStatus === "draft" || product.reviewStatus === "changes_requested";
+  const round = form.values.fundingModel === "round";
 
   const input = (id: string, key: keyof ProductInput, path: string, extra: Partial<React.ComponentProps<"input">> = {}) => (
     <TextInput id={id} value={form.values[key] as string} onChange={(e) => form.set(key)(e.target.value as never)} {...errorProps(id, form.fieldErrors[path])} {...extra} />
@@ -46,8 +49,6 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
       <form onSubmit={form.submit} noValidate className="flex flex-col gap-6">
         {form.error && <FormError>{form.error}</FormError>}
         {form.reviewError && <FormError>{form.reviewError}</FormError>}
-        {/* After "Send for review" the page shows it waiting instead. */}
-        {form.saved && product.reviewStatus !== "in_review" && <Notice tone="success">{form.live ? "Saved. Investors see the changes now." : "Saved."}</Notice>}
         {(form.notice || removal.notice) && <Notice tone="success">{form.notice ?? removal.notice}</Notice>}
         {comments[""] && (
           <Notice tone="caution">
@@ -101,67 +102,93 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
                 />
               </ProductField>
             </div>
-            <div className="mt-5 flex flex-wrap items-center gap-5">
-              <span className="flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-ink-900/10 bg-sand-50">
-                {form.imagePreview ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={form.imagePreview} alt={`${product.name} image`} className="size-full object-cover" />
-                ) : (
-                  <Icon name="layers" className="size-8 text-ink-400" />
+            <div className="mt-5">
+              <p className="text-[13px] font-medium text-ink-900">
+                Images <span className="font-normal text-ink-500">({form.images.length} of {MAX_IMAGES}, the first is the cover)</span>
+              </p>
+              <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                {form.images.map((img, i) => (
+                  <li key={img.fileId} className="flex flex-col gap-1.5">
+                    <span className={`relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-xl border bg-mist-50 ${i === 0 ? "border-green-500 ring-1 ring-green-500" : "border-mist-200"}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={img.url} alt={`${product.name} image ${i + 1}`} className="size-full object-cover" />
+                      {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-md bg-navy-900 px-1.5 py-0.5 text-[11px] font-semibold text-white">Cover</span>}
+                    </span>
+                    {editable && (
+                      <span className="flex gap-1">
+                        {i > 0 && (
+                          <Button tone="quiet" onClick={() => form.makeCover(i)}>
+                            Make cover
+                          </Button>
+                        )}
+                        <Button tone="quiet" onClick={() => form.removeImage(i)} aria-label={`Remove image ${i + 1}`}>
+                          Remove
+                        </Button>
+                      </span>
+                    )}
+                  </li>
+                ))}
+                {form.images.length < MAX_IMAGES && (
+                  <li>
+                    <label
+                      className={`flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-mist-300 text-sm font-semibold text-ink-900 hover:border-ink-900 ${!editable ? "pointer-events-none opacity-60" : ""}`}
+                    >
+                      <Icon name="layers" className="size-6 text-ink-400" />
+                      {form.imageUploading ? "Uploading…" : "Add images"}
+                      <input
+                        type="file"
+                        multiple
+                        accept="image/jpeg,image/png,image/webp"
+                        className="sr-only"
+                        disabled={!editable || form.imageUploading}
+                        onChange={(e) => {
+                          void form.addImages(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </li>
                 )}
-              </span>
-              <div className="flex flex-col gap-2">
-                <div className="flex flex-wrap gap-2">
-                  <label
-                    className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border border-ink-900/20 px-5 text-sm font-semibold text-ink-900 hover:border-ink-900 ${!editable ? "pointer-events-none opacity-60" : ""}`}
-                  >
-                    {form.imageUploading ? "Uploading…" : form.imagePreview ? "Change image" : "Upload image"}
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="sr-only"
-                      disabled={!editable || form.imageUploading}
-                      onChange={(e) => {
-                        void form.changeImage(e.target.files?.[0]);
-                        e.target.value = "";
-                      }}
-                    />
-                  </label>
-                  {form.imagePreview && editable && (
-                    <Button tone="quiet" onClick={form.removeImage}>
-                      Remove image
-                    </Button>
-                  )}
-                </div>
-                <p className="text-xs text-ink-500">{fileHint("product_image")}</p>
-                {form.imageError && <p className="text-[13px] font-medium text-danger-700">{form.imageError}</p>}
-              </div>
+              </ul>
+              <p className="mt-2 text-xs text-ink-500">{fileHint("product_image")}</p>
+              {form.imageError && <p className="mt-1 text-[13px] font-medium text-danger-700">{form.imageError}</p>}
             </div>
           </Panel>
 
           <Panel title="Plans and terms" actions={gated ? <StatusBadge tone="neutral">Changes need approval</StatusBadge> : undefined}>
-            <fieldset className="mb-5">
-              <legend className="text-[13px] font-medium text-ink-900">Plans</legend>
-              <div className="mt-1 flex flex-wrap gap-x-6">
-                {PLANS.map((p) => (
-                  <Checkbox key={p.value} label={p.label} hint={p.hint} checked={form.values.plans.includes(p.value)} onChange={() => form.togglePlan(p.value)} />
-                ))}
+            {round ? (
+              <div className="mb-5 flex flex-col gap-5">
+                <RoundFields form={form} comments={comments} live={gated} />
+                <RoundPreview form={form} />
               </div>
-              {(form.fieldErrors.plans || comments.plans) && (
-                <p className={`mt-1 text-[13px] font-medium ${form.fieldErrors.plans ? "text-danger-700" : "text-caution-700"}`}>{form.fieldErrors.plans ?? `Admin: ${comments.plans}`}</p>
-              )}
-            </fieldset>
+            ) : (
+              <fieldset className="mb-5">
+                <legend className="text-[13px] font-medium text-ink-900">Plans</legend>
+                <div className="mt-1 flex flex-wrap gap-x-6">
+                  {PLANS.map((p) => (
+                    <Checkbox key={p.value} label={p.label} hint={p.hint} checked={form.values.plans.includes(p.value)} onChange={() => form.togglePlan(p.value)} />
+                  ))}
+                </div>
+                {(form.fieldErrors.plans || comments.plans) && (
+                  <p className={`mt-1 text-[13px] font-medium ${form.fieldErrors.plans ? "text-danger-700" : "text-caution-700"}`}>{form.fieldErrors.plans ?? `Admin: ${comments.plans}`}</p>
+                )}
+              </fieldset>
+            )}
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-              <ProductField
-                id="product-share"
-                error={form.fieldErrors["investorSharePercent"]}
-                comment={comments["investorSharePercent"]}
-                label="Investors' share of net profit"
-                hint="Percent, 1 to 100."
-              >
-                {input("product-share", "investorSharePercent", "investorSharePercent", { inputMode: "decimal", className: "tabular" })}
-              </ProductField>
-              <div className="hidden md:block" />
+              {!round && (
+                <>
+                  <ProductField
+                    id="product-share"
+                    error={form.fieldErrors["investorSharePercent"]}
+                    comment={comments["investorSharePercent"]}
+                    label="Investors' share of net profit"
+                    hint="Percent, 1 to 100."
+                  >
+                    {input("product-share", "investorSharePercent", "investorSharePercent", { inputMode: "decimal", className: "tabular" })}
+                  </ProductField>
+                  <div className="hidden md:block" />
+                </>
+              )}
               <ProductField
                 id="product-min"
                 error={form.fieldErrors["limits.minInvestmentCents"]}
@@ -180,38 +207,44 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
               >
                 {input("product-max", "maxInvestment", "limits.maxInvestmentCents", { inputMode: "decimal", className: "tabular" })}
               </ProductField>
-              <ProductField
-                id="product-forecast-min"
-                error={form.fieldErrors["forecast.minPercent"]}
-                comment={comments["forecast.minPercent"]}
-                label="Forecast return, low"
-                hint="Percent. Used until there are 30 days of sales."
-              >
-                {input("product-forecast-min", "forecastMin", "forecast.minPercent", { inputMode: "decimal", className: "tabular" })}
-              </ProductField>
-              <ProductField id="product-forecast-max" error={form.fieldErrors["forecast.maxPercent"]} comment={comments["forecast.maxPercent"]} label="Forecast return, high" hint="Percent.">
-                {input("product-forecast-max", "forecastMax", "forecast.maxPercent", { inputMode: "decimal", className: "tabular" })}
-              </ProductField>
+              {!round && (
+                <>
+                  <ProductField
+                    id="product-forecast-min"
+                    error={form.fieldErrors["forecast.minPercent"]}
+                    comment={comments["forecast.minPercent"]}
+                    label="Forecast return, low"
+                    hint="Percent. Used until there are 30 days of sales."
+                  >
+                    {input("product-forecast-min", "forecastMin", "forecast.minPercent", { inputMode: "decimal", className: "tabular" })}
+                  </ProductField>
+                  <ProductField id="product-forecast-max" error={form.fieldErrors["forecast.maxPercent"]} comment={comments["forecast.maxPercent"]} label="Forecast return, high" hint="Percent.">
+                    {input("product-forecast-max", "forecastMax", "forecast.maxPercent", { inputMode: "decimal", className: "tabular" })}
+                  </ProductField>
+                </>
+              )}
             </div>
           </Panel>
 
-          <Panel title="Campaign" actions={gated ? <StatusBadge tone="neutral">Changes need approval</StatusBadge> : undefined}>
+          <Panel title={round ? "Funding" : "Campaign"} actions={gated ? <StatusBadge tone="neutral">Changes need approval</StatusBadge> : undefined}>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-              <ProductField id="product-target" error={form.fieldErrors["campaign.targetCapCents"]} comment={comments["campaign.targetCapCents"]} label="Target" hint="In US dollars.">
+              <ProductField
+                id="product-target"
+                error={form.fieldErrors["campaign.targetCapCents"]}
+                comment={comments["campaign.targetCapCents"]}
+                label={round ? "Raise from investors" : "Target"}
+                hint={round ? "In US dollars. If less comes in, the work goes ahead with that." : "In US dollars."}
+              >
                 {input("product-target", "target", "campaign.targetCapCents", {
                   inputMode: "decimal",
                   className: "tabular",
                 })}
               </ProductField>
-              <ProductField id="product-starts" error={form.fieldErrors["campaign.startsAt"]} comment={comments["campaign.startsAt"]} label="Opens (UTC)">
-                {input("product-starts", "startsAt", "campaign.startsAt", {
-                  type: "datetime-local",
-                })}
+              <ProductField id="product-starts" error={form.fieldErrors["campaign.startsAt"]} comment={comments["campaign.startsAt"]} label={round ? "Funding opens" : "Opens"}>
+                <DateTimeInput id="product-starts" value={form.values.startsAt} onChange={form.set("startsAt")} {...errorProps("product-starts", form.fieldErrors["campaign.startsAt"])} />
               </ProductField>
-              <ProductField id="product-ends" error={form.fieldErrors["campaign.endsAt"]} comment={comments["campaign.endsAt"]} label="Closes (UTC)">
-                {input("product-ends", "endsAt", "campaign.endsAt", {
-                  type: "datetime-local",
-                })}
+              <ProductField id="product-ends" error={form.fieldErrors["campaign.endsAt"]} comment={comments["campaign.endsAt"]} label={round ? "Funding closes" : "Closes"}>
+                <DateTimeInput id="product-ends" value={form.values.endsAt} onChange={form.set("endsAt")} {...errorProps("product-ends", form.fieldErrors["campaign.endsAt"])} />
               </ProductField>
             </div>
           </Panel>
@@ -243,7 +276,7 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
             <ol className="flex flex-col gap-3">
               {form.values.risks.map((r, i) => (
                 <li key={r.id ?? `new-${i}`} className="flex items-start gap-3">
-                  <span className="label-mono mt-3 w-6 shrink-0 text-ink-400">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="label-caps mt-3 w-6 shrink-0 text-ink-400">{String(i + 1).padStart(2, "0")}</span>
                   <TextArea rows={2} aria-label={`Risk ${i + 1}`} value={r.text} readOnly={gated && r.id !== null} onChange={(e) => form.setRisk(i, e.target.value)} className="flex-1" />
                   {gated && r.id !== null ? (
                     canRequest && (
@@ -269,7 +302,7 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
 
           <Panel title="Documents">
             {form.values.documents.length > 0 ? (
-              <ul className="divide-y divide-ink-900/10 border-y border-ink-900/10">
+              <ul className="divide-y divide-mist-200 border-y border-mist-200">
                 {form.values.documents.map((d) => (
                   <li key={d.fileId} className="flex min-h-12 items-center gap-3 py-2 text-sm">
                     <Icon name="document" className="size-5 shrink-0 text-ink-400" />
@@ -290,7 +323,7 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
                 <Field id="product-document-title" label="Document name (optional)" className="flex-1">
                   <TextInput id="product-document-title" value={form.documentTitle} placeholder="2025 accounts" onChange={(e) => form.setDocumentTitle(e.target.value)} />
                 </Field>
-                <label className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-ink-900/20 px-5 text-sm font-semibold text-ink-900 hover:border-ink-900">
+                <label className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-xl border border-mist-300 px-5 text-sm font-semibold text-ink-900 hover:border-ink-900">
                   {form.documentUploading ? "Uploading…" : "Add a PDF"}
                   <input
                     type="file"
@@ -312,8 +345,9 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
 
         {gated && termCount > 0 && editable && (
           <Notice tone="caution">
-            You changed {termCount} {termCount === 1 ? "term" : "terms"}. {direct ? "They apply to new investments once you confirm." : termCount === 1 ? "An admin has to approve it first." : "An admin has to approve them first."} Save keeps the other
-            changes only.
+            You changed {termCount} {termCount === 1 ? "term" : "terms"}.{" "}
+            {direct ? "They apply to new investments once you confirm." : termCount === 1 ? "An admin has to approve it first." : "An admin has to approve them first."} Save keeps the other changes
+            only.
           </Notice>
         )}
 
@@ -336,6 +370,7 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
           )}
         </div>
       </form>
+      <Toast toast={form.toast} onClose={form.dismissToast} />
 
       <Dialog
         open={form.terms.isOpen}
@@ -380,7 +415,7 @@ export function ProductForm({ product, editable, canSubmit, canRequest, direct, 
           </>
         }
       >
-        <blockquote className="rounded-xl bg-sand-50 p-3 text-sm">{product.risks.find((r) => r.id === removal.riskId)?.text}</blockquote>
+        <blockquote className="rounded-xl bg-mist-50 p-3 text-sm">{product.risks.find((r) => r.id === removal.riskId)?.text}</blockquote>
         <p className="text-sm">{direct ? "Investors stop seeing it at once." : "Investors keep seeing it until an admin approves."}</p>
         <Field id="risk-reason" label="Reason" hint="Goes in the audit log." error={removal.fieldErrors.reason}>
           <TextArea id="risk-reason" rows={3} value={removal.values.reason} onChange={(e) => removal.setValue("reason", e.target.value)} {...errorProps("risk-reason", removal.fieldErrors.reason)} />
@@ -419,7 +454,7 @@ function ProductField({
 function TermsDiff({ changes, current }: { changes: Record<string, unknown>; current: ProductAdmin }) {
   const before: Record<string, unknown> = gatedValues(current);
   return (
-    <dl className="divide-y divide-ink-900/10 rounded-xl border border-ink-900/10 text-sm">
+    <dl className="divide-y divide-mist-200 rounded-xl border border-mist-200 text-sm">
       {Object.entries(changes).map(([path, value]) => (
         <div key={path} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 px-3 py-2">
           <dt className="text-ink-500">{fieldLabel(path)}</dt>

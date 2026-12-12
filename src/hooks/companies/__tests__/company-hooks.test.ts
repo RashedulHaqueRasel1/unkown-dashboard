@@ -80,8 +80,10 @@ describe("useCompanyAdmin", () => {
       result.current.details.setValue("slug", "dhaka-tea");
       result.current.details.setValue("registrationNumber", "C-2");
     });
+    act(() => result.current.toggleCheck("registration"));
+    act(() => result.current.toggleCheck("site_visit"));
     await act(() => result.current.details.submit());
-    expect(updateCompanyAdmin).toHaveBeenLastCalledWith("co_1", { reason: "Checked.", verified: false, slug: "dhaka-tea", registrationNumber: "C-2" });
+    expect(updateCompanyAdmin).toHaveBeenLastCalledWith("co_1", { reason: "Checked.", verified: false, slug: "dhaka-tea", registrationNumber: "C-2", trustChecks: ["tax", "site_visit"] });
 
     const noNumber = renderHook(() => useCompanyAdmin(makeCompanyAdmin({ registrationNumber: null })));
     expect(noNumber.result.current.details.values.registrationNumber).toBe("");
@@ -114,10 +116,26 @@ describe("useCreateCompany", () => {
       result.current.setProfile("name")("SunHarvest");
       result.current.set("ownerName")("Nadia");
     });
-    act(() => result.current.toggleCountry("BD"));
-    act(() => result.current.toggleCountry("GB"));
-    act(() => result.current.toggleCountry("BD"));
-    expect(result.current.values).toMatchObject({ name: "SunHarvest", ownerName: "Nadia", countries: ["GB"] });
+    act(() => result.current.editors.toggleCountry("BD"));
+    act(() => result.current.editors.toggleCountry("GB"));
+    act(() => result.current.editors.toggleCountry("BD"));
+    act(() => result.current.toggleCheck("tax"));
+    act(() => result.current.toggleCheck("address"));
+    act(() => result.current.toggleCheck("tax"));
+    act(() => result.current.editors.addLeader());
+    act(() => result.current.editors.setLeader(0, "name", "Nadia Rahman"));
+    act(() => result.current.editors.setSocial("linkedin", "https://linkedin.com/company/sun"));
+    expect(result.current.values).toMatchObject({
+      name: "SunHarvest",
+      ownerName: "Nadia",
+      countries: ["GB"],
+      trustChecks: ["address"],
+      leaders: [{ name: "Nadia Rahman", role: "", linkedinUrl: "" }],
+      socialLinks: { linkedin: "https://linkedin.com/company/sun" },
+    });
+    expect(result.current.strength.score).toBeGreaterThan(0);
+    act(() => result.current.editors.removeLeader(0));
+    expect(result.current.values.leaders).toEqual([]);
 
     await act(() => result.current.submit());
     expect(router.push).toHaveBeenCalledWith("/companies/co%209");
@@ -145,30 +163,30 @@ describe("useListSearch", () => {
     expect(result.current.q).toBe("sun");
     act(() => result.current.setQ(" harvest "));
     act(() => result.current.submit({ preventDefault: jest.fn() } as never));
-    expect(router.replace).toHaveBeenLastCalledWith("/applications?status=received&q=harvest");
+    expect(router.replace).toHaveBeenLastCalledWith("/applications?status=received&q=harvest", { scroll: false });
 
     act(() => result.current.clear());
     expect(result.current.q).toBe("");
-    expect(router.replace).toHaveBeenLastCalledWith("/applications?status=received");
+    expect(router.replace).toHaveBeenLastCalledWith("/applications?status=received", { scroll: false });
 
     act(() => result.current.sortBy("-receivedAt"));
-    expect(router.replace).toHaveBeenLastCalledWith("/applications?status=received&q=sun&sort=-receivedAt");
+    expect(router.replace).toHaveBeenLastCalledWith("/applications?status=received&q=sun&sort=-receivedAt", { scroll: false });
     act(() => result.current.sortBy(""));
-    expect(router.replace).toHaveBeenLastCalledWith("/applications?status=received&q=sun");
+    expect(router.replace).toHaveBeenLastCalledWith("/applications?status=received&q=sun", { scroll: false });
   });
 
   it("puts a screen filter in the address, and takes it out again", () => {
     const { result } = renderHook(() => useListSearch("/deposits", { ...query, filters: { asset: "USDT" } }));
     act(() => result.current.filterBy("network", "TRC20"));
-    expect(router.replace).toHaveBeenLastCalledWith("/deposits?status=received&q=sun&asset=USDT&network=TRC20");
+    expect(router.replace).toHaveBeenLastCalledWith("/deposits?status=received&q=sun&asset=USDT&network=TRC20", { scroll: false });
     act(() => result.current.filterBy("asset", ""));
-    expect(router.replace).toHaveBeenLastCalledWith("/deposits?status=received&q=sun");
+    expect(router.replace).toHaveBeenLastCalledWith("/deposits?status=received&q=sun", { scroll: false });
   });
 
   it("starts empty without a search", () => {
     const { result } = renderHook(() => useListSearch("/companies", { ...query, q: null }));
     expect(result.current.q).toBe("");
     act(() => result.current.submit());
-    expect(router.replace).toHaveBeenLastCalledWith("/companies?status=received");
+    expect(router.replace).toHaveBeenLastCalledWith("/companies?status=received", { scroll: false });
   });
 });

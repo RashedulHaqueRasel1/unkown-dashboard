@@ -37,7 +37,7 @@ export function CodeStep({
   return (
     <div>
       {before}
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 className="text-2xl font-bold">{title}</h1>
       <div id={`${id}-hint`} className="mt-2 text-[15px] leading-relaxed text-ink-500">
         {intro}
       </div>

@@ -25,7 +25,7 @@ export function NotesList({ investorId, notes, canWrite }: { investorId: string;
         </form>
       )}
       {notes.length ? (
-        <ul className="mt-5 divide-y divide-ink-900/10 border-t border-ink-900/10">
+        <ul className="mt-5 divide-y divide-mist-200 border-t border-mist-200">
           {notes.map((n) => (
             <li key={n.id} className="py-3">
               <p className="text-[13px] text-ink-500">

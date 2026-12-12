@@ -10,7 +10,7 @@ export function QrCode({ text, label, className }: { text: string; label: string
       aria-label={label}
       viewBox={`0 0 ${size} ${size}`}
       shapeRendering="crispEdges"
-      className={cn("size-48 rounded-xl border border-ink-900/10 bg-white", className)}
+      className={cn("size-48 rounded-xl border border-mist-200 bg-white", className)}
     >
       <path d={path} fill="#11241c" />
     </svg>

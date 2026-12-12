@@ -1,13 +1,15 @@
 import type { ReactNode } from "react";
-import { navFor, roleLabel } from "@/lib/navigation/console";
+import { consoleCaption, navFor, roleLabel } from "@/lib/navigation/console";
 import { can } from "@/lib/permissions";
 import { cn } from "@/lib/utils/cn";
+import { initials } from "@/lib/utils/format";
 import { Icon } from "@/components/ui";
 import { InboxCountProvider } from "@/components/dashboard/InboxCount";
 import type { StaffUser } from "@/types/auth";
 import type { ActingAs } from "@/types/companies";
 import { ActingAsBar, MobileMenu, PageTitleBar, SideNav, SignOutButton } from "./ConsoleNav";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
+import { NotificationBell } from "@/components/notifications/NotificationBell";
 
 /**
  * The console's frame for one signed-in person (plan, section 4): their menu
@@ -17,16 +19,16 @@ import { KeyboardShortcuts } from "./KeyboardShortcuts";
  */
 export function ConsoleShell({ user, actingAs, children }: { user: StaffUser; actingAs: ActingAs | null; children: ReactNode }) {
   const groups = navFor(user, actingAs);
-  const heading = actingAs ? actingAs.name : user.kind === "admin" ? "Vestora admin" : (user.company?.name ?? "Vestora");
+  const caption = consoleCaption(user, actingAs);
 
   const showsInbox = user.kind === "admin" && !actingAs && can(user, "dashboard.read");
 
   return (
     <InboxCountProvider enabled={showsInbox}>
       <KeyboardShortcuts />
-      <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
         <aside className="hidden lg:block">
-          <SideNav groups={groups} heading={heading} />
+          <SideNav groups={groups} caption={caption} />
         </aside>
 
         <div className="flex min-h-dvh min-w-0 flex-col">
@@ -34,15 +36,24 @@ export function ConsoleShell({ user, actingAs, children }: { user: StaffUser; ac
           {user.environment === "test" && <TestEnvironmentBar />}
           {user.company?.status === "suspended" && <SuspendedCompanyBar name={user.company.name} />}
 
-          <header className="sticky top-0 z-30 border-b border-sand-200 bg-white/95 backdrop-blur">
+          <header className="sticky top-0 z-30 border-b border-mist-200 bg-white/90 backdrop-blur">
             <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
-              <MobileMenu groups={groups} heading={heading} />
+              <MobileMenu groups={groups} caption={caption} />
               <div className="min-w-0 flex-1">
                 <PageTitleBar groups={groups} />
               </div>
-              <div className="hidden min-w-0 text-right sm:block">
-                <p className="truncate text-sm font-medium text-ink-900">{user.name}</p>
-                <p className="truncate text-xs text-ink-500">{roleLabel(user, actingAs)}</p>
+              {user.kind === "company_user" && <NotificationBell />}
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="hidden min-w-0 text-right sm:block">
+                  <p className="truncate text-sm font-semibold text-ink-900">{user.name}</p>
+                  <p className="truncate text-xs text-ink-500">{roleLabel(user, actingAs)}</p>
+                </div>
+                <span
+                  aria-hidden="true"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-navy-900 font-heading text-sm font-bold text-white"
+                >
+                  {initials(user.name)}
+                </span>
               </div>
               <SignOutButton />
             </div>
@@ -96,5 +107,5 @@ export function ConsolePage({ children }: { children: ReactNode }) {
 }
 
 export function PageTitle({ children }: { children: ReactNode }) {
-  return <h1 className="text-2xl font-semibold">{children}</h1>;
+  return <h1 className="text-2xl font-bold sm:text-[28px]">{children}</h1>;
 }

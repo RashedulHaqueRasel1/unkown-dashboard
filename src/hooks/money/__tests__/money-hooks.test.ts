@@ -1,15 +1,15 @@
 /** @jest-environment jsdom */
 import { confirmStepUp } from "@/actions/auth/step-up";
-import { matchDeposit, reverseDeposit } from "@/actions/money/deposits";
+import { findDepositByRef, matchDeposit, reverseDeposit } from "@/actions/money/deposits";
 import { approveWithdrawal, approveWithdrawals, holdWithdrawal, rejectWithdrawal, releaseWithdrawalHold } from "@/actions/money/withdrawals";
 import { updateNetwork } from "@/actions/settings/networks";
-import { useDepositActions } from "@/hooks/money/useDeposits";
+import { useDepositActions, useDepositLookup } from "@/hooks/money/useDeposits";
 import { useWithdrawalBatch, useWithdrawalDecision } from "@/hooks/money/useWithdrawals";
 import { useNetworkSetting } from "@/hooks/settings/useNetworks";
 import { makeApiError, makeDeposit, makeNetworkSetting, makeWithdrawal } from "@/test/factories";
 import { act, renderHook } from "@/test/render-hook";
 
-jest.mock("@/actions/money/deposits", () => ({ matchDeposit: jest.fn(), reverseDeposit: jest.fn() }));
+jest.mock("@/actions/money/deposits", () => ({ matchDeposit: jest.fn(), reverseDeposit: jest.fn(), findDepositByRef: jest.fn() }));
 jest.mock("@/actions/money/withdrawals", () => ({
   approveWithdrawal: jest.fn(),
   approveWithdrawals: jest.fn(),
@@ -105,7 +105,7 @@ describe("useWithdrawalDecision", () => {
     expect(result.current.notice).toBeNull();
     act(() => result.current.approve.setValue("confirm", "1019.90"));
     await act(() => result.current.approve.submit());
-    expect(result.current.notice).toBe("Approved. $1,018.41 is on its way to the investor.");
+    expect(result.current.notice).toBe("Approved. Send $1,018.41 from the Wallet page.");
     expect(router.push).not.toHaveBeenCalled();
   });
 
@@ -194,5 +194,30 @@ describe("useNetworkSetting", () => {
     act(() => result.current.open());
     expect(result.current.notice).toBeNull();
     expect(result.current.values.depositsOpen).toBe(true);
+  });
+});
+
+describe("useDepositLookup", () => {
+  it("finds a deposit, shows why not, and clears", async () => {
+    const found = { id: "dr_1", refCode: "482U1j3A62" } as never;
+    jest.mocked(findDepositByRef).mockResolvedValueOnce(ok(found));
+    const { result } = renderHook(() => useDepositLookup());
+    act(() => result.current.setText("482U 1j3A 62"));
+    await act(() => result.current.find({ preventDefault: () => undefined }));
+    expect(findDepositByRef).toHaveBeenLastCalledWith("482U 1j3A 62");
+    expect(result.current.found).toBe(found);
+    expect(result.current.error).toBeNull();
+
+    jest.mocked(findDepositByRef).mockResolvedValueOnce({ ok: false, error: makeApiError({ code: "validation_failed", fields: { ref: "8 to 12 letters." } }) });
+    await act(() => result.current.find());
+    expect(result.current.found).toBeNull();
+    expect(result.current.error).toBe("8 to 12 letters.");
+
+    jest.mocked(findDepositByRef).mockResolvedValueOnce({ ok: false, error: makeApiError({ code: "not_found", message: "No deposit has this reference code." }) });
+    await act(() => result.current.find());
+    expect(result.current.error).toBe("No deposit has this reference code.");
+
+    act(() => result.current.clear());
+    expect(result.current).toMatchObject({ text: "", found: null, error: null });
   });
 });

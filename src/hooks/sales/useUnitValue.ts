@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { editCandle, previewCandle, previewFormula, previewRecalculate, recalculate, saveFormula } from "@/actions/sales/unit-value";
 import { usePreviewForm } from "@/hooks/shared/usePreviewForm";
-import { toUtcInput } from "@/lib/products/form";
+import { toZoneInput } from "@/lib/utils/time";
 import { candleToInput, defaultMaxChange, formulaToInput, type CandleInput, type FormulaFormInput } from "@/lib/sales/formula";
 import type { AdminCandle, SalesInterval, UnitValueFormula } from "@/types/sales";
 
@@ -76,7 +76,7 @@ export function useRecalculate(productId: string, defaults: { from: string; to: 
   const form = usePreviewForm(
     useCallback((v: RecalculateValues) => previewRecalculate(productId, v), [productId]),
     useCallback((v: RecalculateValues) => recalculate(productId, v), [productId]),
-    { from: toUtcInput(defaults.from), to: toUtcInput(defaults.to), reason: "", settlePayouts: "" },
+    { from: toZoneInput(defaults.from), to: toZoneInput(defaults.to), reason: "", settlePayouts: "" },
     { onSuccess: useCallback(() => setNotice("Recalculated. The chart and payouts use the new candles."), []) },
   );
   return { form, notice };

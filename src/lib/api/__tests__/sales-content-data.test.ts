@@ -49,6 +49,8 @@ describe("sales and content decoders", () => {
     expect(salesList({ data: [], nextCursor: null })).toEqual({ ok: true, value: { data: [], nextCursor: null, status: { lastPeriod: null, expectedBy: null, late: false } } });
     expect(salesRow({ ...makeSalesRow(), flag: { code: "new_flag", message: "Check." } })).toMatchObject({ ok: true, value: { flag: { code: "unusual_value" } } });
     expect(salesRow({ ...makeSalesRow(), revenueCents: 1.5 })).toMatchObject({ ok: false, path: "$.revenueCents" });
+    // A row loaded by a script has no person behind it.
+    expect(salesRow({ ...makeSalesRow(), enteredBy: null })).toMatchObject({ ok: true, value: { enteredBy: null } });
   });
 
   it("reads an import, with warnings and committedAt optional", () => {

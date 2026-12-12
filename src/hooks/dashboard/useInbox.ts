@@ -4,13 +4,15 @@ import { createContext, useCallback, useContext, useEffect, useState } from "rea
 import { useRouter } from "next/navigation";
 import { markPauseSeen, readInboxCounts } from "@/actions/dashboard/inbox";
 import { useServerAction } from "@/hooks/shared/useServerAction";
+import type { InboxCounts } from "@/types/dashboard";
 
 /** The Inbox (A113): the count beside it in the menu, and "Mark as seen". */
 
 /** How often the menu asks how many things are waiting (08-settings-dashboard, A113). */
 export const INBOX_POLL_MS = 30_000;
 
-type InboxBadge = { count: number | null; reload: () => void };
+/** `count` is everything waiting; `counts` splits it by kind, for badges beside other menu items. */
+type InboxBadge = { count: number | null; counts: InboxCounts | null; reload: () => void };
 
 /**
  * How many things wait for an admin, asked now and every 30 seconds while
@@ -18,14 +20,14 @@ type InboxBadge = { count: number | null; reload: () => void };
  * answer, or when it can't be read.
  */
 export function useInboxCount(enabled: boolean): InboxBadge {
-  const [count, setCount] = useState<number | null>(null);
+  const [counts, setCounts] = useState<InboxCounts | null>(null);
   const [asked, setAsked] = useState(0);
   useEffect(() => {
     if (!enabled) return;
     let live = true;
     const load = async () => {
       const res = await readInboxCounts();
-      if (live) setCount(res.ok ? res.data.all : null);
+      if (live) setCounts(res.ok ? res.data : null);
     };
     void load();
     const timer = setInterval(() => {
@@ -36,11 +38,11 @@ export function useInboxCount(enabled: boolean): InboxBadge {
       clearInterval(timer);
     };
   }, [enabled, asked]);
-  return { count, reload: useCallback(() => setAsked((n) => n + 1), []) };
+  return { count: counts?.all ?? null, counts, reload: useCallback(() => setAsked((n) => n + 1), []) };
 }
 
 /** Shares one count between the side menu and the phone menu, so the API is asked once. */
-export const InboxCountContext = createContext<InboxBadge>({ count: null, reload: () => {} });
+export const InboxCountContext = createContext<InboxBadge>({ count: null, counts: null, reload: () => {} });
 
 /** The count from the nearest provider, and a way to ask again. */
 export const useInboxBadge = () => useContext(InboxCountContext);

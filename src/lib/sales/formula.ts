@@ -1,4 +1,4 @@
-import { fromUtcInput, toUtcInput } from "@/lib/products/form";
+import { fromZoneInput, toZoneInput } from "@/lib/utils/time";
 import type { AdminCandle, FormulaInput, FormulaType, SalesInterval, UnitValueFormula } from "@/types/sales";
 
 /**
@@ -34,7 +34,7 @@ export function formulaToInput(f: UnitValueFormula, now: number): FormulaFormInp
     startUnitValue: String(f.startUnitValue),
     interval: f.interval,
     maxChangePercent: String(f.maxChangePercent),
-    effectiveFrom: toUtcInput(new Date(Math.max(nextHour, Date.parse(f.effectiveFrom))).toISOString()),
+    effectiveFrom: toZoneInput(new Date(Math.max(nextHour, Date.parse(f.effectiveFrom))).toISOString()),
   };
 }
 
@@ -55,7 +55,7 @@ export function formulaErrors(input: FormulaFormInput, options: { marginSet: boo
   if (input.interval !== "1h" && input.interval !== "1d") fields.interval = "Choose how often a candle is made.";
   const max = positive(input.maxChangePercent);
   if (max === null || max > 100) fields.maxChangePercent = "Enter a limit above 0 and up to 100%.";
-  const from = fromUtcInput(input.effectiveFrom);
+  const from = fromZoneInput(input.effectiveFrom);
   if (!from) fields.effectiveFrom = "Choose when it starts.";
   else if (Date.parse(from) < options.now) fields.effectiveFrom = "Choose a time from now on. Earlier candles stay as they are.";
   return fields;
@@ -68,7 +68,7 @@ export function toFormula(input: FormulaFormInput): FormulaInput {
     startUnitValue: Number(input.startUnitValue.trim()),
     interval: input.interval,
     maxChangePercent: Number(input.maxChangePercent.trim()),
-    effectiveFrom: fromUtcInput(input.effectiveFrom) ?? "",
+    effectiveFrom: fromZoneInput(input.effectiveFrom) ?? "",
   };
 }
 
@@ -104,8 +104,8 @@ export function formatUnitValue(n: number): string {
 /** The range of `from`…`to` a recalculation covers, from two UTC datetime-local inputs. */
 export function rangeErrors(input: { from: string; to: string }, now: number): Record<string, string> {
   const fields: Record<string, string> = {};
-  const from = fromUtcInput(input.from);
-  const to = fromUtcInput(input.to);
+  const from = fromZoneInput(input.from);
+  const to = fromZoneInput(input.to);
   if (!from) fields.from = "Choose where it starts.";
   if (!to) fields.to = "Choose where it ends.";
   else if (Date.parse(to) > now) fields.to = "Choose a time that has passed.";

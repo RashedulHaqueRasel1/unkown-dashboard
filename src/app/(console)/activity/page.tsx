@@ -31,7 +31,7 @@ async function Activity({ searchParams }: { searchParams: PageProps<"/activity">
     <ConsolePage>
       <PageHeader
         title="Activity"
-        meta="Every change to your company's data, by your team and by Vestora's admins. Nobody can change or delete an entry."
+        meta="Every change to your company's data, by your team and by Unisonex's admins. Nobody can change or delete an entry."
         actions={
           <ButtonLink href={auditExportHref(PATH, query)}>
             <Icon name="arrowDown" className="size-[18px]" />

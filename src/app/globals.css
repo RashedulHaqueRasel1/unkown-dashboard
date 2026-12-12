@@ -1,69 +1,77 @@
 @import "tailwindcss";
 
 /* ---------------------------------------------------------------------------
- * Vestora design tokens, the same as the investor app (DESIGN.md).
- * Two colours only: deep pine green for trust and money, electric lime for
- * live and current states. White canvas, cool neutral greys. No pure black.
- * The console uses the quieter signed-in layout: no lime bands, no .display.
+ * Unisonex design tokens (DESIGN.md, docs/brand/tokens.json).
+ * Navy is the brand colour: the menu, headings, primary buttons. Capital
+ * green marks what is live, current or done; use green-700 for small text
+ * and for buttons with white text, green-500 only for large shapes and dots.
+ * Neutrals are cool greys tinted towards navy. The console sits on a mist
+ * canvas with white cards, so tables and panels read as objects.
  * ------------------------------------------------------------------------ */
 @theme {
-  --color-canvas: #ffffff;
+  --color-canvas: #f5f7fa;
   --color-surface: #ffffff;
 
-  --color-sand-50: #f5f7f6;
-  --color-sand-100: #edf0ee;
-  --color-sand-200: #dfe3e1;
-  --color-sand-300: #c7cdca;
+  /* Mist: the canvas, table heads, hovers, tracks and borders. 200 is the brand "line". */
+  --color-mist-50: #f5f7fa;
+  --color-mist-100: #eef1f5;
+  --color-mist-200: #e4e8ee;
+  --color-mist-300: #c5cdd8;
 
-  /* Pine: the brand colour. 900/950 are the "dark", deep green, never black. */
-  --color-pine-50: #ecf3ef;
-  --color-pine-100: #d6e6dd;
-  --color-pine-200: #aecbbb;
-  --color-pine-300: #7fa794;
-  --color-pine-500: #2d7258;
-  --color-pine-600: #1f5c46;
-  --color-pine-700: #174b39;
-  --color-pine-800: #113d2e;
-  --color-pine-900: #0f3326;
-  --color-pine-950: #0a271d;
+  /* Navy: the brand colour. 900 is the brand navy; 800 its hover; 700 borders on dark. */
+  --color-navy-50: #eef2f7;
+  --color-navy-100: #dce3ec;
+  --color-navy-200: #b8c4d6;
+  --color-navy-300: #8a9bb3;
+  --color-navy-400: #5f7493;
+  --color-navy-500: #3b5b85;
+  --color-navy-600: #2b4a73;
+  --color-navy-700: #1e3a5f;
+  --color-navy-800: #13294a;
+  --color-navy-900: #0b1f3a;
+  --color-navy-950: #071628;
 
-  /* Text greys, all AA on white and sand-100: 900 is 16:1, 700 is 11.8:1, 500 is 8:1, 400 is 6:1. */
-  --color-ink-900: #11241c;
-  --color-ink-700: #2b3b34;
-  --color-ink-500: #46544e;
-  --color-ink-400: #59665f;
+  /* Text, all AA on white and mist-100: 900 is 16:1, 700 is 10:1, 500 is 7.7:1, 400 is 5.4:1. */
+  --color-ink-900: #0b1f3a;
+  --color-ink-700: #344054;
+  --color-ink-500: #475467;
+  --color-ink-400: #5d6b82;
 
-  /* Lime: live and current states. Use 700 for text on light. */
-  --color-lime-100: #f1fad8;
-  --color-lime-200: #e3f6b3;
-  --color-lime-300: #d6f38d;
-  --color-lime-400: #c8f169;
-  --color-lime-500: #a6d63f;
-  /* Text-safe lime on canvas: 5.5:1. */
-  --color-lime-700: #4b6b0f;
+  /* Capital green. 500 for shapes, dots and large text only; 700 for text and white-text buttons (5.3:1). */
+  --color-green-50: #e8f5ef;
+  --color-green-100: #d1eee2;
+  --color-green-200: #a6dfc7;
+  --color-green-300: #6fcba8;
+  --color-green-400: #34b88e;
+  --color-green-500: #10a37f;
+  --color-green-600: #0e8f70;
+  --color-green-700: #0b7a5f;
+  --color-green-800: #096650;
+  --color-green-900: #07523f;
 
-  /* Success reuses pine so the page stays two-colour. */
-  --color-success-50: #ecf3ef;
-  --color-success-500: #2d7258;
-  --color-success-700: #174b39;
-  --color-caution-50: #f8ecd6;
-  --color-caution-700: #8c5200;
-  --color-danger-50: #f8e5e1;
-  --color-danger-700: #a52a1c;
+  --color-success-50: #e8f5ef;
+  --color-success-500: #10a37f;
+  --color-success-700: #0b7a5f;
+  --color-caution-50: #fef3e2;
+  --color-caution-700: #b54708;
+  --color-danger-50: #fdeceb;
+  --color-danger-700: #b42318;
 
+  /* Brand radii: 10px buttons and inputs, 16px cards, 24px large panels. */
   --radius-xl: 0.625rem;
-  --radius-2xl: 0.875rem;
-  --radius-3xl: 1.25rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.5rem;
 
-  --shadow-card: 0 1px 0 rgb(17 36 28 / 0.03);
-  --shadow-lift: 0 1px 2px rgb(17 36 28 / 0.05), 0 16px 40px -20px rgb(17 36 28 / 0.25);
+  --shadow-card: 0 1px 2px rgb(11 31 58 / 0.06), 0 4px 16px rgb(11 31 58 / 0.06);
+  --shadow-lift: 0 2px 4px rgb(11 31 58 / 0.06), 0 24px 48px -16px rgb(11 31 58 / 0.28);
 
   --ease-luxe: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
-  --font-sans: var(--font-noto), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-noto-mono), ui-monospace, monospace;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 
 @layer base {
@@ -84,18 +92,19 @@
   h3,
   h4 {
     color: var(--color-ink-900);
+    font-family: var(--font-heading);
     text-wrap: balance;
     letter-spacing: -0.02em;
   }
 
   ::selection {
-    background: var(--color-lime-400);
-    color: var(--color-pine-950);
+    background: var(--color-green-100);
+    color: var(--color-navy-900);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-lime-500);
-    outline-offset: 3px;
+    outline: 3px solid var(--color-green-500);
+    outline-offset: 2px;
     border-radius: 6px;
   }
 
@@ -116,11 +125,57 @@
   font-feature-settings: "tnum";
 }
 
-/* Small monospace label for metadata, as in the investor app. */
-@utility label-mono {
-  font-family: var(--font-mono);
+/* Small uppercase label for metadata: table heads, fact labels, menu groups. */
+@utility label-caps {
+  font-family: var(--font-sans);
   font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
+  font-weight: 600;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+/* A white card on the mist canvas: the brand's hairline and soft shadow. */
+@utility card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-mist-200);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-card);
+}
+
+/* Live Overview: the pulsing "live" dot, a figure that just rose or fell, and a new feed row sliding in. */
+@keyframes live-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  80%, 100% { transform: scale(2.4); opacity: 0; }
+}
+@keyframes flash-up {
+  0% { background-color: var(--color-green-100); }
+  100% { background-color: transparent; }
+}
+@keyframes flash-down {
+  0% { background-color: var(--color-danger-50); }
+  100% { background-color: transparent; }
+}
+@keyframes slide-in {
+  0% { transform: translateY(-6px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes grow-x {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+@utility animate-live-ping {
+  animation: live-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@utility animate-flash-up {
+  animation: flash-up 1.6s ease-out;
+}
+@utility animate-flash-down {
+  animation: flash-down 1.6s ease-out;
+}
+@utility animate-slide-in {
+  animation: slide-in 0.45s ease-out;
+}
+@utility animate-grow-x {
+  transform-origin: left;
+  animation: grow-x 0.7s ease-out;
 }

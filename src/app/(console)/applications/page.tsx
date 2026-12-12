@@ -3,13 +3,14 @@ import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn } from "@/components/shell/SignedIn";
 import { ListFooter, ListToolbar } from "@/components/tables/ListToolbar";
-import { DataTable, EmptyState, ErrorState, StatusBadge, type Column } from "@/components/ui";
+import { DataTable, EmptyState, ErrorState, RowLead, StatGrid, StatTile, StatusBadge, type Column } from "@/components/ui";
 import { getApplications } from "@/lib/api/company-data";
 import { APPLICATION_LATE_DAYS, APPLICATION_SORTS, APPLICATION_STATUSES, applicationStatus } from "@/lib/companies/labels";
-import { parseListQuery } from "@/lib/tables/query";
+import { countTotals } from "@/lib/tables/counts";
+import { listHref, parseListQuery } from "@/lib/tables/query";
 import { requestTime } from "@/lib/utils/clock";
 import { cn } from "@/lib/utils/cn";
-import { bandLabel, countryName, daysSince, formatUtc, humanize, waitingFor } from "@/lib/utils/format";
+import { bandLabel, countryName, daysSince, formatTime, humanize, waitingFor } from "@/lib/utils/format";
 import type { Application } from "@/types/companies";
 
 export const metadata: Metadata = { title: "Applications" };
@@ -26,14 +27,16 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/applic
     statuses: APPLICATION_STATUSES.map((s) => s.value),
     sorts: APPLICATION_SORTS.map((s) => s.value),
   });
-  const res = await getApplications(query);
-  const now = await requestTime();
+  const [res, now, n] = await Promise.all([
+    getApplications(query),
+    requestTime(),
+    countTotals(getApplications, { all: {}, received: { status: "received" }, waitingForCompany: { status: "waiting_for_company" }, approved: { status: "approved" }, rejected: { status: "rejected" }, duplicate: { status: "duplicate" } }),
+  ]);
+  const tab = (status: string | null) => listHref(PATH, query, { status });
 
   const columns: Column<Application>[] = [
-    { key: "name", header: "Company", cell: (a) => a.company.name },
+    { key: "name", header: "Company", cell: (a) => <RowLead title={a.company.name} subtitle={`${countryName(a.company.country)} · ${humanize(a.company.sector)}`} /> },
     { key: "status", header: "Status", cell: (a) => <StatusBadge tone={applicationStatus(a.status).tone}>{applicationStatus(a.status).label}</StatusBadge> },
-    { key: "country", header: "Country", cell: (a) => countryName(a.company.country) },
-    { key: "sector", header: "Sector", cell: (a) => humanize(a.company.sector), hideOnPhone: true },
     { key: "raise", header: "Wants to raise", cell: (a) => bandLabel(a.company.raiseBand) },
     {
       key: "waiting",
@@ -42,7 +45,7 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/applic
         const open = a.status === "received";
         const late = open && daysSince(a.receivedAt, now) >= APPLICATION_LATE_DAYS;
         return open ? (
-          <span className={cn("tabular", late && "font-semibold text-danger-700")} title={formatUtc(a.receivedAt)}>
+          <span className={cn("tabular", late && "font-semibold text-danger-700")} title={formatTime(a.receivedAt)}>
             {waitingFor(a.receivedAt, now)}
           </span>
         ) : (
@@ -55,8 +58,15 @@ async function Applications({ searchParams }: { searchParams: PageProps<"/applic
   return (
     <ConsolePage>
       <PageHeader title="Applications" meta="Companies that applied on the public site." />
-      <div className="mt-6">
+      <StatGrid className="mt-6">
+        <StatTile label="All applications" value={n.all} hint="From the public site" icon="document" tone="green" href={tab(null)} current={query.status === null} />
+        <StatTile label="Waiting for you" value={n.received} hint={n.received ? "Oldest first" : "Nothing to decide"} icon="clock" tone={n.received ? "caution" : "navy"} href={tab("received")} current={query.status === "received"} />
+        <StatTile label="Waiting for company" value={n.waitingForCompany} hint="Asked for more" icon="mail" href={tab("waiting_for_company")} current={query.status === "waiting_for_company"} />
+        <StatTile label="Approved" value={n.approved} hint={n.rejected ? `${n.rejected.toLocaleString("en")} rejected` : "Now companies"} icon="check" href={tab("approved")} current={query.status === "approved"} />
+      </StatGrid>
+      <div className="mt-8">
         <ListToolbar
+          counts={{ "": n.all, received: n.received, waiting_for_company: n.waitingForCompany, approved: n.approved, rejected: n.rejected, duplicate: n.duplicate }}
           pathname={PATH}
           query={query}
           statuses={[{ value: null, label: "All" }, ...APPLICATION_STATUSES]}

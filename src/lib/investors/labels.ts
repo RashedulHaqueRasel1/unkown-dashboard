@@ -13,6 +13,7 @@ export const investorStatus = (status: InvestorStatus) => INVESTOR_STATUSES.find
 
 export const INVESTOR_SORTS = [
   { value: "-joinedAt", label: "Newest first" },
+  { value: "joinedAt", label: "Oldest first" },
   { value: "name", label: "Name A to Z" },
   { value: "-totalCents", label: "Largest balance" },
 ];

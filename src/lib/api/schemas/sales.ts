@@ -30,7 +30,8 @@ export const salesRow: Decoder<SalesRow> = object({
   revenueCents: integer,
   profitCents: integer,
   stockInMarket: nullable(integer),
-  enteredBy: actor,
+  // Rows loaded by a script or import have no person behind them: null.
+  enteredBy: nullable(actor),
   enteredAt: isoDateTime,
   // An unknown flag code still holds the payout back, so it reads as the stricter one.
   flag: nullable(object({ code: oneOf(["unusual_value", "unit_value_capped"] as const, "unusual_value"), message: string })),

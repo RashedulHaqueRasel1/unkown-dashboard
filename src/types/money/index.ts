@@ -1,5 +1,6 @@
 import type { Actor } from "@/types/audit";
 import type { KycStatus } from "@/types/investors";
+import type { AutoSendResult } from "@/types/wallet";
 
 /**
  * Deposits and withdrawals for admins (docs/admin/backend-docs/06-wallet-ops.md,
@@ -95,7 +96,37 @@ export type WithdrawalAdmin = {
   rejectionReason: string | null;
   /** Staff only. */
   holdNote: string | null;
+  /** After approving: whether the server sent it with the payout key. Null when not tried (a replay, or not crypto). */
+  send: AutoSendResult | null;
 };
 
 /** A90: one answer per withdrawal. */
 export type BatchResult = { id: string; ok: boolean; code: string | null };
+
+/** One deposit request found by its reference code ("482U 1j3A 62"), for when an investor says something went wrong. */
+export type DepositLookup = {
+  id: string;
+  refCode: string | null;
+  investor: { id: string; name: string };
+  asset: string;
+  network: string;
+  address: string;
+  amountCents: number;
+  status: "open" | "paid" | "expired" | "cancelled";
+  createdAt: string;
+  expiresAt: string;
+  paidAt: string | null;
+  /** The last TXID the investor submitted (or the one credited). */
+  lastTxHash: string | null;
+  explorerUrl: string | null;
+  submitTries: number;
+  checkedAt: string | null;
+  failCode: string | null;
+  failNote: string | null;
+  /** The credited deposit (A84), when there is one. */
+  depositId: string | null;
+  /** The "Needs review" row for the last TXID, with who claimed it. */
+  review: { id: string; status: string; claimNote: string | null; amountCents: number; receivedAt: string } | null;
+  /** Other deposits on the same address, amount and time. */
+  others: { id: string; refCode: string | null; investor: { id: string; name: string }; status: string; lastTxHash: string | null; createdAt: string }[];
+};

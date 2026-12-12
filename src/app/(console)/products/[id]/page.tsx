@@ -5,6 +5,7 @@ import { CampaignActions } from "@/components/products/CampaignActions";
 import { ProductForm } from "@/components/products/ProductForm";
 import { ProductReview } from "@/components/products/ProductReview";
 import { RequestList } from "@/components/products/RequestList";
+import { RoundPanel } from "@/components/products/RoundPanel";
 import { QuestionList } from "@/components/content/QuestionList";
 import { UpdateList } from "@/components/content/UpdateList";
 import { RevenueChart } from "@/components/sales/Charts";
@@ -14,14 +15,15 @@ import { UnitValue } from "@/components/sales/UnitValue";
 import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn, type SignedInConsole } from "@/components/shell/SignedIn";
-import { ButtonLink, EmptyState, ErrorState, Facts, LocalTime, Notice, Panel, StatusBadge } from "@/components/ui";
+import { DetailSkeleton } from "@/components/shell/Skeletons";
+import { ButtonLink, EmptyState, ErrorState, Facts, LocalTime, Notice, Panel, StatGrid, StatTile, StatusBadge } from "@/components/ui";
 import { getQuestions, getUpdates } from "@/lib/api/content-data";
 import { getAdminRequests, getCompanyRequests, getProduct } from "@/lib/api/product-data";
 import { getCandles, getFormula, getSales } from "@/lib/api/sales-data";
 import { seesCompany } from "@/lib/auth/require-staff";
 import { can, showsTestControls } from "@/lib/permissions";
 import { campaignActions, raisedPercent, relativeTo } from "@/lib/products/campaign";
-import { isEditableDraft } from "@/lib/products/form";
+import { formKey, isEditableDraft, missingForReview } from "@/lib/products/form";
 import { campaignStatus, reviewStatus } from "@/lib/products/labels";
 import { dailyRevenue } from "@/lib/sales/form";
 import { lastDays } from "@/lib/sales/period";
@@ -52,7 +54,7 @@ const tabOf = (value: unknown): Tab => TABS.find((t) => t.key === value)?.key ??
  * whose link carries `?company=`, and reads it as that company (rule S8).
  */
 export default function ProductPage({ params, searchParams }: PageProps<"/products/[id]">) {
-  return <SignedIn>{(c) => <Product console={c} params={params} searchParams={searchParams} />}</SignedIn>;
+  return <SignedIn fallback={<DetailSkeleton />}>{(c) => <Product console={c} params={params} searchParams={searchParams} />}</SignedIn>;
 }
 
 async function Product({
@@ -111,16 +113,20 @@ async function Product({
       <PageHeader
         title={p.name}
         back={back}
+        avatar={{ name: p.name, imageUrl: p.imageUrl }}
         meta={
           <>
             <span>{p.company.name}</span>
             <StatusBadge tone={review.tone}>{review.label}</StatusBadge>
             {p.campaign && <StatusBadge tone={campaignStatus(p.campaign.status).tone}>{campaignStatus(p.campaign.status).label}</StatusBadge>}
+            {p.fundingModel === "round" && <StatusBadge tone="neutral">Funding round</StatusBadge>}
           </>
         }
       />
 
-      <nav aria-label="Product sections" className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-ink-900/10">
+      <ProductTiles product={p} now={now} />
+
+      <nav aria-label="Product sections" className="mt-6 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-mist-200">
         {TABS.map((t) => (
           <Link
             key={t.key}
@@ -128,7 +134,7 @@ async function Product({
             aria-current={tab === t.key ? "page" : undefined}
             className={cn(
               "-mb-px inline-flex min-h-11 items-center border-b-2 px-4 text-sm font-medium whitespace-nowrap",
-              tab === t.key ? "border-pine-900 text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900",
+              tab === t.key ? "border-green-500 font-semibold text-ink-900" : "border-transparent text-ink-500 hover:text-ink-900",
             )}
           >
             {t.label}
@@ -140,9 +146,10 @@ async function Product({
         {suspended && <Notice tone="caution">Your company is suspended. You can view, not change.</Notice>}
         {tab === "details" ? (
           <>
-            {!asCompany && (p.reviewStatus === "in_review" || p.reviewStatus === "draft") && <ProductReview productId={p.id} productName={p.name} inReview={p.reviewStatus === "in_review"} />}
+            {!asCompany && (p.reviewStatus === "in_review" || p.reviewStatus === "draft") && <ProductReview productId={p.id} productName={p.name} inReview={p.reviewStatus === "in_review"} missing={missingForReview(p)} companyName={p.company.name} companyDebtCents={p.companyDebtCents} />}
             {!asCompany && <Notice tone="info">To change this product yourself, act as {p.company.name} from its company page.</Notice>}
             <ProductForm
+              key={formKey(p)}
               product={p}
               editable={asCompany && !suspended && p.reviewStatus !== "in_review" && can(user, "product.edit_draft")}
               canSubmit={asCompany && can(user, "product.submit") && isEditableDraft(p)}
@@ -151,7 +158,7 @@ async function Product({
             />
           </>
         ) : tab === "campaign" ? (
-          <CampaignTab product={p} allowed={allowed} companyId={companyId} now={now} outside={!asCompany} admin={direct} />
+          <CampaignTab product={p} allowed={allowed} companyId={companyId} now={now} outside={!asCompany} admin={direct} movesMoney={direct && can(user, "company.funding")} />
         ) : !p.campaign ? (
           <EmptyState icon={tab === "sales" ? "coins" : tab === "updates" ? "document" : "quote"} title="Not open to investors yet">
             {tab === "sales" ? "Sales data" : tab === "updates" ? "Updates" : "Questions"} start once an admin approves the product.
@@ -168,6 +175,38 @@ async function Product({
   );
 }
 
+/**
+ * The figures an admin looks for first: money raised against the target,
+ * investors, when the campaign closes and the investors' share. Before
+ * approval they show what the company proposed.
+ */
+function ProductTiles({ product: p, now }: { product: ProductAdmin; now: number }) {
+  const c = p.campaign;
+  const target = c ? c.targetCapCents : p.proposedCampaign.targetCapCents;
+  const ends = c ? c.endsAt : p.proposedCampaign.endsAt;
+  const share = p.investorSharePercent;
+  return (
+    <StatGrid className="mt-6">
+      <StatTile
+        label="Raised"
+        value={c ? formatCents(c.poolCents) : "—"}
+        hint={target === null ? "No target set" : c ? `${raisedPercent(c)}% of ${formatCents(target)}` : `Target ${formatCents(target)}`}
+        icon="coins"
+        tone="green"
+      />
+      <StatTile label="Investors" value={c ? c.investorCount : "—"} hint={c ? `${formatNumber(c.watcherCount)} watching` : "Opens after approval"} icon="users" />
+      <StatTile
+        label={c && Date.parse(c.endsAt) < now ? "Closed" : "Closes"}
+        value={ends ? relativeTo(ends, now) : "—"}
+        hint={ends ? (c ? "Campaign end" : "Proposed end") : "No end date yet"}
+        icon="calendar"
+        tone={c && c.status === "paused" ? "caution" : "navy"}
+      />
+      <StatTile label="Investors' share" value={share === null ? "—" : `${share}%`} hint="Of sales paid out" icon="chart" />
+    </StatGrid>
+  );
+}
+
 async function CampaignTab({
   product: p,
   allowed,
@@ -175,6 +214,7 @@ async function CampaignTab({
   now,
   outside,
   admin,
+  movesMoney,
 }: {
   product: ProductAdmin;
   allowed: ReturnType<typeof campaignActions>;
@@ -184,6 +224,8 @@ async function CampaignTab({
   outside: boolean;
   /** Any admin decides requests (A47, A48); a company cancels its own. */
   admin: boolean;
+  /** Records a funding round's money sent and paid back (A125, A126). */
+  movesMoney: boolean;
 }) {
   const c = p.campaign;
   if (!c) {
@@ -226,8 +268,8 @@ async function CampaignTab({
                   <span className="tabular">
                     {formatCents(c.poolCents)} of {formatCents(c.targetCapCents)} · {raisedPercent(c)}%
                   </span>
-                  <span className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-sand-100" aria-hidden="true">
-                    <span className="block h-full rounded-full bg-pine-700" style={{ width: `${raisedPercent(c)}%` }} />
+                  <span className="h-2 w-full max-w-xs overflow-hidden rounded-full bg-mist-100" aria-hidden="true">
+                    <span className="block h-full rounded-full bg-green-500" style={{ width: `${raisedPercent(c)}%` }} />
                   </span>
                 </span>
               ),
@@ -248,6 +290,8 @@ async function CampaignTab({
           ]}
         />
       </Panel>
+
+      {p.fundingModel === "round" && <RoundPanel product={p} now={now} admin={movesMoney} />}
 
       <CampaignActions product={p} allowed={allowed} companyId={companyId} now={now} />
 

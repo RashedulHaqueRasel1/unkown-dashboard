@@ -5,6 +5,7 @@ import { DepositActions } from "@/components/money/DepositActions";
 import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn } from "@/components/shell/SignedIn";
+import { DetailSkeleton } from "@/components/shell/Skeletons";
 import { ErrorState, Facts, LocalTime, Notice, Panel, StatusBadge } from "@/components/ui";
 import { getDeposit } from "@/lib/api/money-data";
 import { coinOn, depositStatus } from "@/lib/money/labels";
@@ -25,7 +26,7 @@ const EXPLAIN: Partial<Record<DepositAdmin["adminStatus"], string>> = {
 
 /** One deposit (flow F12, A84), with "Match to investor" or "Reverse" where they apply. */
 export default function DepositPage({ params }: PageProps<"/deposits/[id]">) {
-  return <SignedIn area="admin" permission="deposit.manage">{() => <Deposit params={params} />}</SignedIn>;
+  return <SignedIn fallback={<DetailSkeleton tiles={false} />} area="admin" permission="deposit.manage">{() => <Deposit params={params} />}</SignedIn>;
 }
 
 async function Deposit({ params }: { params: PageProps<"/deposits/[id]">["params"] }) {
@@ -57,7 +58,7 @@ async function Deposit({ params }: { params: PageProps<"/deposits/[id]">["params
             <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
             <span className="tabular">{d.reference}</span>
             {d.investor && (
-              <Link href={`/investors/${encodeURIComponent(d.investor.id)}?tab=wallet`} className="underline underline-offset-4 hover:text-ink-900">
+              <Link href={`/investors/${encodeURIComponent(d.investor.id)}/wallet`} className="underline underline-offset-4 hover:text-ink-900">
                 {d.investor.name}
               </Link>
             )}

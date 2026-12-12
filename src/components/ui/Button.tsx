@@ -3,21 +3,22 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 
 /**
- * Buttons (DESIGN.md, section 4): pills, no shadow. One primary button per
+ * Buttons (DESIGN.md, section 4): 10px corners, 44px tall, semibold. One primary button per
  * view (plan, section 7); the label says what happens, never "Submit" or "OK".
  */
-export type ButtonTone = "primary" | "secondary" | "danger" | "quiet";
+export type ButtonTone = "primary" | "secondary" | "danger" | "quiet" | "accent";
 
 const tones: Record<ButtonTone, string> = {
-  primary: "bg-pine-900 text-white hover:bg-pine-700",
-  secondary: "border border-ink-900/20 text-ink-900 hover:border-ink-900",
-  danger: "bg-danger-700 text-white hover:bg-danger-700/90",
-  quiet: "text-ink-700 hover:bg-sand-100 hover:text-ink-900",
+  primary: "bg-navy-900 text-white shadow-sm hover:bg-navy-800",
+  secondary: "border border-mist-300 bg-white text-ink-900 hover:border-navy-900 hover:bg-mist-50",
+  danger: "bg-danger-700 text-white shadow-sm hover:bg-danger-700/90",
+  quiet: "text-ink-700 hover:bg-mist-100 hover:text-ink-900",
+  accent: "bg-green-700 text-white shadow-sm hover:bg-green-800",
 };
 
 export const buttonClass = (tone: ButtonTone = "secondary", className?: string) =>
   cn(
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+    "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60",
     tones[tone],
     className,
   );

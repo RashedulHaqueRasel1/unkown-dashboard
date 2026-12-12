@@ -122,7 +122,7 @@ export function SalesData({
       >
         <p className="text-sm">Investors see it at once, on the Sales tab and the unit value chart.</p>
         {!entry.editing && (
-          <Field id="sales-period" label={interval === "1d" ? "Day (UTC)" : "Hour starting (UTC)"} error={e.fieldErrors.period}>
+          <Field id="sales-period" label={interval === "1d" ? "Day (6 am to 6 am Bangladesh time)" : "Hour starting (Bangladesh time)"} error={e.fieldErrors.period}>
             <TextInput
               id="sales-period"
               type={interval === "1d" ? "date" : "datetime-local"}
@@ -173,10 +173,10 @@ export function SalesData({
         ) : (
           <>
             <p className="text-sm">
-              One row per {interval === "1d" ? "day" : "hour"}, in UTC: <code className="text-[13px]">period, unitsSold, revenue, profit, stockInMarket</code>. Money in dollars, like 1405.00. You see every change before anything is saved.
+              One row per {interval === "1d" ? "day" : "hour"}, the hour in Bangladesh time and the day as its UTC date: <code className="text-[13px]">period, unitsSold, revenue, profit, stockInMarket</code>. Money in dollars, like 1405.00. You see every change before anything is saved.
             </p>
             <Field id="sales-file" label="CSV file" hint="UTF-8, up to 5 MB and 10,000 rows.">
-              <input id="sales-file" type="file" accept=".csv,text/csv" onChange={upload.choose} className="block w-full text-sm file:mr-4 file:h-11 file:rounded-full file:border-0 file:bg-sand-100 file:px-4 file:font-medium" />
+              <input id="sales-file" type="file" accept=".csv,text/csv" onChange={upload.choose} className="block w-full text-sm file:mr-4 file:h-11 file:rounded-xl file:border-0 file:bg-mist-100 file:px-4 file:font-medium" />
             </Field>
           </>
         )}
@@ -293,7 +293,7 @@ function ImportRows({ preview }: { preview: NonNullable<ReturnType<typeof useSal
   const rows = rowsWorthShowing(preview.rows);
   if (rows.length === 0) return <p className="text-sm text-ink-500">Every row is new and looks normal.</p>;
   return (
-    <ul className="max-h-72 divide-y divide-ink-900/10 overflow-y-auto rounded-xl border border-ink-900/10 text-sm">
+    <ul className="max-h-72 divide-y divide-mist-200 overflow-y-auto rounded-xl border border-mist-200 text-sm">
       {rows.map((r) => (
         <li key={r.row} className="flex gap-3 px-4 py-2.5">
           <span aria-hidden="true" className={r.action === "error" ? "font-semibold text-danger-700" : r.message ? "font-semibold text-caution-700" : "text-ink-500"}>

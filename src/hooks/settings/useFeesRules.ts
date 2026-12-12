@@ -6,7 +6,7 @@ import { updateRules } from "@/actions/settings/rules";
 import { useStepUpForm } from "@/hooks/shared/useStepUpForm";
 import { feeInput, type FeeInput } from "@/lib/settings/fees";
 import { ruleChanges, ruleInput, type RuleInput } from "@/lib/settings/rules";
-import { formatUtc } from "@/lib/utils/format";
+import { formatTime } from "@/lib/utils/format";
 import type { FeeSettings, RuleSettings } from "@/types/settings";
 
 /**
@@ -34,7 +34,7 @@ export function useFeeChange(settings: FeeSettings, now: number) {
     useMemo(() => feeInput(current, now), [current, now]),
     {
       onSuccess: useCallback(
-        (saved: FeeSettings) => say(saved.scheduled ? `New fees saved. They start ${formatUtc(saved.scheduled.effectiveFrom)}.` : "New fees saved. They apply from now."),
+        (saved: FeeSettings) => say(saved.scheduled ? `New fees saved. They start ${formatTime(saved.scheduled.effectiveFrom)}.` : "New fees saved. They apply from now."),
         [],
       ),
     },

@@ -12,7 +12,7 @@ export function ActivityList({ entries }: { entries: AuditEntry[] }) {
     );
   }
   return (
-    <ul className="divide-y divide-ink-900/10 rounded-2xl border border-ink-900/10 px-5">
+    <ul className="divide-y divide-mist-200 card px-5">
       {entries.map((e) => (
         <li key={e.id} className="flex flex-col gap-1 py-3">
           <p className="text-sm text-ink-900">

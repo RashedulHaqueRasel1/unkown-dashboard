@@ -12,7 +12,7 @@ const NOW = Date.now();
 
 describe("reserve and revenue", () => {
   useApiMock();
-  const input = { amount: "50,000", reference: "Owner transfer", reason: "Top up.", to: "outside" as const };
+  const input = { amount: "50,000", reference: "Owner transfer", reason: "Top up.", to: "outside" as const, network: "TRC20" as const, txHash: "" };
 
   it("tops up, takes out and moves revenue with a code and a key", async () => {
     apiMock.succeedsWith(makeLedgerEntry());
@@ -39,6 +39,19 @@ describe("reserve and revenue", () => {
     expect(apiMock.callCount()).toBe(calls);
     apiMock.failsWith({ code: "insufficient_balance" }, 422);
     await expect(moveReserve("withdraw", input, "k")).resolves.toMatchObject({ error: { message: expect.stringMatching(/isn't that much/) } });
+  });
+
+  it("tops up by TXID when crypto is on: the amount comes from the chain", async () => {
+    const calls = apiMock.callCount();
+    await expect(moveReserve("top_up", input, "k", true)).resolves.toMatchObject({ error: { fields: { txHash: expect.stringMatching(/TRON/) } } });
+    await expect(moveReserve("top_up", { ...input, network: "BEP20", txHash: "a".repeat(10) }, "k", true)).resolves.toMatchObject({ error: { fields: { txHash: expect.stringMatching(/BEP-20/) } } });
+    expect(apiMock.callCount()).toBe(calls);
+    apiMock.succeedsWith(makeLedgerEntry());
+    await moveReserve("top_up", { ...input, network: "BEP20", txHash: ` 0x${"a".repeat(64)} ` }, "key_2", true);
+    expect(apiMock.lastCall()).toMatchObject({ endpoint: "/admin/treasury/reserve/top-up", data: { network: "BEP20", txHash: `0x${"a".repeat(64)}`, reason: "Top up." } });
+    // Taking out still records an amount
+    await moveReserve("withdraw", input, "k", true);
+    expect(apiMock.lastCall().data).toMatchObject({ amountCents: 5000000 });
   });
 });
 

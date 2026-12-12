@@ -12,10 +12,10 @@ const n = (count: number, one: string, many: string) => `${formatNumber(count)} 
 export function SettlementSummary({ preview }: { preview: SettlementPreview }) {
   const { underpaid, overpaid } = preview;
   if (preview.investmentsAffected === 0 && preview.candlesChanged === 0 && preview.runningInvestmentsAffected === 0) {
-    return <p className="rounded-xl border border-ink-900/10 bg-sand-50 px-4 py-3 text-sm">No payouts change. Only the chart and the sales record do.</p>;
+    return <p className="rounded-xl border border-mist-200 bg-mist-50 px-4 py-3 text-sm">No payouts change. Only the chart and the sales record do.</p>;
   }
   return (
-    <div className="rounded-xl border border-ink-900/10 bg-sand-50 px-4 py-3 text-sm">
+    <div className="rounded-xl border border-mist-200 bg-mist-50 px-4 py-3 text-sm">
       <p className="font-medium text-ink-900">What happens</p>
       <ul className="mt-2 list-disc space-y-1 pl-5">
         {preview.candlesChanged > 0 && <li>{n(preview.candlesChanged, "candle changes", "candles change")} on the chart.</li>}

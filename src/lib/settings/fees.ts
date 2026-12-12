@@ -1,5 +1,6 @@
 import { isCalendarDate } from "@/lib/api/decode";
-import type { FeeRates } from "@/types/settings";
+import { zoneDay, zoneDayStart } from "@/lib/utils/time";
+import type { CurrentFees } from "@/types/settings";
 
 /**
  * Settings → Fees (flow F16, A108). A new rate applies only to investments
@@ -17,16 +18,16 @@ export const FEES: { key: "transactionFeePercent" | "withdrawalFeePercent"; labe
 export type FeeInput = {
   transactionFeePercent: string;
   withdrawalFeePercent: string;
-  /** Now, or from 00:00 UTC on `startDate`. */
+  /** Now, or from 00:00 Bangladesh time on `startDate`. */
   starts: "now" | "later";
   startDate: string;
   reason: string;
 };
 
-const day = (now: number, plusDays = 0) => new Date(now + plusDays * 86_400_000).toISOString().slice(0, 10);
+const day = zoneDay;
 
 /** The form, filled with the rates now and starting tomorrow. */
-export const feeInput = (current: FeeRates, now: number): FeeInput => ({
+export const feeInput = (current: CurrentFees, now: number): FeeInput => ({
   transactionFeePercent: String(current.transactionFeePercent),
   withdrawalFeePercent: String(current.withdrawalFeePercent),
   starts: "later",
@@ -47,14 +48,14 @@ export const formatPercent = (rate: number) => `${rate}%`;
 
 /** When the change starts, as the API takes it. */
 export const startsAt = (input: Pick<FeeInput, "starts" | "startDate">, now: number) =>
-  input.starts === "now" ? new Date(now).toISOString() : `${input.startDate}T00:00:00Z`;
+  input.starts === "now" ? new Date(now).toISOString() : zoneDayStart(input.startDate);
 
-export function feeErrors(input: FeeInput, current: FeeRates, now: number): Record<string, string> {
+export function feeErrors(input: FeeInput, current: CurrentFees, now: number): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const { key } of FEES) if (parseRate(input[key]) === null) errors[key] = `Write a rate from 0 to ${FEE_MAX}, like 2.5.`;
   if (input.starts === "later") {
     if (!isCalendarDate(input.startDate)) errors.startDate = "Choose the day it starts.";
-    else if (input.startDate <= day(now)) errors.startDate = "Choose a day after today. A change starts at 00:00 UTC.";
+    else if (input.startDate <= day(now)) errors.startDate = "Choose a day after today. A change starts at 00:00 Bangladesh time.";
   }
   const same = FEES.every(({ key }) => parseRate(input[key]) === current[key]);
   if (same && input.starts === "now" && !errors.transactionFeePercent && !errors.withdrawalFeePercent) {

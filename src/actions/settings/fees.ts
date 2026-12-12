@@ -5,7 +5,7 @@ import { feeSettings } from "@/lib/api/schemas/settings";
 import { apiWrite, reasonError } from "@/lib/api/write";
 import { feeErrors, toFeeChange, type FeeInput } from "@/lib/settings/fees";
 import { asText } from "@/lib/utils/validation";
-import type { FeeRates, FeeSettings } from "@/types/settings";
+import type { CurrentFees, FeeRates, FeeSettings } from "@/types/settings";
 import type { ActionResult } from "@/types/shared";
 
 /**
@@ -13,7 +13,7 @@ import type { ActionResult } from "@/types/shared";
  * rate applies only to investments and withdrawals started after it begins.
  * Needs a reason and a fresh code.
  */
-export async function updateFees(input: FeeInput, current: FeeRates): Promise<ActionResult<FeeSettings>> {
+export async function updateFees(input: FeeInput, current: CurrentFees): Promise<ActionResult<FeeSettings>> {
   const safe: FeeInput = { ...asText(input, { transactionFeePercent: "", withdrawalFeePercent: "", startDate: "", reason: "" }), starts: input?.starts === "now" ? "now" : "later" };
   const rates: FeeRates = {
     transactionFeePercent: Number(current?.transactionFeePercent),

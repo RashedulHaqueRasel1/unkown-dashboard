@@ -27,6 +27,7 @@ export const AUDIT_AREAS = [
   { value: "sales", label: "Sales data" },
   { value: "content", label: "Updates and questions" },
   { value: "investor", label: "Investors" },
+  { value: "investor_team", label: "Investor teams" },
   { value: "kyc", label: "Identity checks" },
   { value: "deposit", label: "Deposits" },
   { value: "withdrawal", label: "Withdrawals" },

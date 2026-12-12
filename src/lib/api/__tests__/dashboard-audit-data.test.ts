@@ -34,6 +34,8 @@ describe("settings reads", () => {
     expect(feeSettings({ current: rest.current })).toMatchObject({ ok: true, value: { scheduled: null, history: [] } });
     expect(feeSettings({ ...rest, history: [{ bad: true }, history[0]] })).toMatchObject({ ok: true, value: { history: [{ reason: "Launch." }] } });
     expect(feeSettings({ ...rest, current: { transactionFeePercent: 2.5 } }).ok).toBe(false);
+    // Launch rates, never changed: no start date.
+    expect(feeSettings({ ...rest, current: { ...rest.current, effectiveFrom: null } })).toMatchObject({ ok: true, value: { current: { effectiveFrom: null } } });
   });
 });
 

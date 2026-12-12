@@ -36,7 +36,7 @@ export function RequestList({
   return (
     <div className="flex flex-col gap-3">
       {d.error && <FormError>{d.error}</FormError>}
-      <ul className="divide-y divide-ink-900/10 border-y border-ink-900/10">
+      <ul className="divide-y divide-mist-200 border-y border-mist-200">
         {requests.map((r) => {
           const status = requestStatus(r.status);
           const late = r.status === "pending" && mode === "admin" && isOverdue(r.requestedAt, now);

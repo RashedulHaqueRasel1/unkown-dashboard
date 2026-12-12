@@ -118,7 +118,7 @@ describe("unit value actions", () => {
     expect(apiMock.lastCall()).toEqual({
       endpoint: "/admin/products/prd_1/unit-value-formula/preview",
       method: "POST",
-      data: { type: "profit_based", startUnitValue: 100, interval: "1h", maxChangePercent: 2, effectiveFrom: "2999-01-01T00:00:00.000Z" },
+      data: { type: "profit_based", startUnitValue: 100, interval: "1h", maxChangePercent: 2, effectiveFrom: "2998-12-31T18:00:00.000Z" },
     });
 
     apiMock.succeedsWith(makeFormula());
@@ -169,7 +169,7 @@ describe("unit value actions", () => {
     expect(apiMock.lastCall()).toEqual({
       endpoint: "/admin/products/prd_1/unit-value/recalculate",
       method: "POST",
-      data: { from: "2026-11-01T00:00:00.000Z", to: "2026-11-02T00:00:00.000Z", reason: "New formula.", settlePayouts: false, dryRun: true },
+      data: { from: "2026-10-31T18:00:00.000Z", to: "2026-11-01T18:00:00.000Z", reason: "New formula.", settlePayouts: false, dryRun: true },
     });
     apiMock.succeedsWith({ recalculated: 24 });
     await expect(recalculate("prd_1", { ...range, settlePayouts: "yes" })).resolves.toEqual({ ok: true, data: null });

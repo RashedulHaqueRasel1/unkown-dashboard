@@ -8,10 +8,10 @@ import {
   formatBytes,
   formatCents,
   formatDate,
-  formatLocalWithUtc,
   formatNumber,
-  formatUtc,
+  formatTime,
   humanize,
+  initials,
   parseDollarsToCents,
   waitingFor,
 } from "@/lib/utils/format";
@@ -35,10 +35,11 @@ describe("format", () => {
     expect(bandLabel("new_band")).toBe("New band");
   });
 
-  it("shows times in UTC, and locally with UTC beside them", () => {
-    expect(formatUtc("2026-12-01T15:17:04Z")).toBe("1 Dec 2026, 15:17 UTC");
-    expect(formatLocalWithUtc("2026-12-01T15:17:04Z", "Asia/Dhaka")).toBe("1 Dec 2026, 9:17 pm (15:17 UTC)");
+  it("shows times and dates in Bangladesh time", () => {
+    expect(formatTime("2026-12-01T15:17:04Z")).toBe("1 Dec 2026, 9:17 pm");
+    expect(formatTime("2026-12-01T20:05:00Z")).toBe("2 Dec 2026, 2:05 am");
     expect(formatDate("2026-11-01T09:00:00Z")).toBe("1 Nov 2026");
+    expect(formatDate("2026-11-01T19:00:00Z")).toBe("2 Nov 2026");
   });
 
   it("says how long something has waited", () => {
@@ -84,5 +85,13 @@ describe("groupsOfFour", () => {
   it("ignores spaces already in the key, and answers nothing for an empty one", () => {
     expect(groupsOfFour("ABCD EFGH")).toEqual(["ABCD", "EFGH"]);
     expect(groupsOfFour("")).toEqual([]);
+  });
+});
+describe("initials", () => {
+  it("takes the first and last name's first letters", () => {
+    expect(initials("Arif Rahman")).toBe("AR");
+    expect(initials("  ayesha  binte  karim ")).toBe("AK");
+    expect(initials("rahim")).toBe("R");
+    expect(initials("   ")).toBe("?");
   });
 });

@@ -1,18 +1,14 @@
-"use client";
-
-import { useHydrated } from "@/hooks/ui/useUi";
-import { formatLocalWithUtc, formatUtc } from "@/lib/utils/format";
+import { formatTime } from "@/lib/utils/format";
 
 /**
- * A moment in the admin's own time zone with UTC beside it, "1 Dec 2026,
- * 9:17 pm (15:17 UTC)" (plan, section 8). The server doesn't know the time
- * zone, so the first paint shows UTC and the browser fills in local time.
+ * A moment in Bangladesh time, "1 Dec 2026, 9:17 pm" (lib/utils/time). The
+ * zone is fixed, so the server and the browser show the same text; hovering
+ * shows the UTC time the API keeps.
  */
 export function LocalTime({ iso }: { iso: string }) {
-  const hydrated = useHydrated();
   return (
-    <time dateTime={iso} className="tabular">
-      {hydrated ? formatLocalWithUtc(iso) : formatUtc(iso)}
+    <time dateTime={iso} title={`${iso.slice(0, 16).replace("T", " ")} UTC`} className="tabular">
+      {formatTime(iso)}
     </time>
   );
 }

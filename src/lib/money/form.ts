@@ -55,11 +55,30 @@ const WHY_NOT: Record<string, string> = {
   investor_frozen: "the investor's account is on hold",
 };
 
+/** Approved, but the server didn't send it by itself: why, from `not_sent_<reason>`. */
+const NOT_SENT: Record<string, string> = {
+  over_limit: "over the auto-send limit",
+  no_key: "no payout key on the server",
+  no_wallet: "the payout wallet isn't on the Wallet page",
+  refused: "the chain refused it",
+};
+
+/** What to tell the admin after approving one withdrawal. */
+export function approvedMessage(receiveCents: number, send: { sent: true; txHash: string } | { sent: false; message: string } | null): string {
+  if (!send) return `Approved. Send ${formatCents(receiveCents)} from the Wallet page.`;
+  if (send.sent) return `Approved and sent: ${formatCents(receiveCents)} is on its way (transaction ${send.txHash}). The investor is told once the chain confirms it.`;
+  return `Approved, but not sent: ${send.message} Send it from the Wallet page.`;
+}
+
 /** "Approved 3. Not approved: wd_2 (it has a red warning…)." after A90. */
 export function batchSummary(results: BatchResult[]): string {
   const approved = results.filter((r) => r.ok).length;
   const failed = results.filter((r) => !r.ok);
-  const head = approved ? `Approved ${approved} ${approved === 1 ? "withdrawal" : "withdrawals"}.` : "Nothing was approved.";
+  const approvedHead = approved ? `Approved ${approved} ${approved === 1 ? "withdrawal" : "withdrawals"}.` : "Nothing was approved.";
+  const notSent = results.filter((r) => r.ok && r.code?.startsWith("not_sent_"));
+  const head = notSent.length
+    ? `${approvedHead} Not sent by itself, send from the Wallet page: ${notSent.map((r) => `${r.id} (${NOT_SENT[(r.code ?? "").slice(9)] ?? "the server couldn't send it"})`).join(", ")}.`
+    : approvedHead;
   if (!failed.length) return head;
   const why = failed.map((r) => `${r.id} (${WHY_NOT[r.code ?? ""] ?? "it couldn't be approved; open it to see why"})`).join(", ");
   return `${head} Not approved: ${why}.`;
@@ -72,3 +91,12 @@ export function batchSummary(results: BatchResult[]): string {
 export function amountTypedError(typed: string, cents: number): string | null {
   return parseDollarsToCents(typed) === cents ? null : `Type ${formatCents(cents)} to confirm.`;
 }
+
+/** "482U 1j3A-62" → "482U1j3A62"; null unless 8 to 12 letters and numbers. Capital and small letters differ. */
+export function cleanRefCode(text: string): string | null {
+  const code = text.replace(/[\s-]/g, "");
+  return /^[0-9A-Za-z]{8,12}$/.test(code) ? code : null;
+}
+
+/** "482U1j3A62" → "482U 1j3A 62", as the investor sees it. */
+export const formatRefCode = (code: string) => code.replace(/(.{4})(?=.)/g, "$1 ");

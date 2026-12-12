@@ -18,7 +18,7 @@ export function LoginForm({ redirect = null }: { redirect?: string | null }) {
       <CodeStep
         id="login-code"
         title="Enter your code"
-        intro="Open your authenticator app and enter the 6-digit code for Vestora."
+        intro="Open your authenticator app and enter the 6-digit code for Unisonex."
         buttonLabel="Sign in"
         busy={form.pending}
         error={form.codeError}
@@ -27,7 +27,7 @@ export function LoginForm({ redirect = null }: { redirect?: string | null }) {
           <button
             type="button"
             onClick={form.backToPassword}
-            className="-ml-2 mb-4 inline-flex h-11 items-center gap-1.5 rounded-full px-2 text-sm font-medium text-ink-500 hover:text-ink-900"
+            className="-ml-2 mb-4 inline-flex h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-medium text-ink-500 hover:text-ink-900"
           >
             <Icon name="arrowRight" className="size-4 rotate-180" />
             Back
@@ -42,7 +42,7 @@ export function LoginForm({ redirect = null }: { redirect?: string | null }) {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold">Sign in</h1>
+      <h1 className="text-2xl font-bold">Sign in</h1>
       <p className="mt-2 text-[15px] text-ink-500">Use the email address your invite was sent to.</p>
 
       <form onSubmit={form.handleSubmit} noValidate className="mt-6 space-y-5">
@@ -86,7 +86,7 @@ export function LoginForm({ redirect = null }: { redirect?: string | null }) {
         </SubmitButton>
       </form>
 
-      <p className="mt-6 border-t border-ink-900/10 pt-5 text-sm text-ink-500">
+      <p className="mt-6 border-t border-mist-200 pt-5 text-sm text-ink-500">
         Lost your authenticator app? Ask an admin to reset your two-step sign-in.
       </p>
     </div>

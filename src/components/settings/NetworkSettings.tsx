@@ -13,7 +13,7 @@ import type { NetworkSetting } from "@/types/settings";
  */
 export function NetworkSettings({ settings }: { settings: NetworkSetting[] }) {
   return (
-    <ul className="flex flex-col divide-y divide-ink-900/10 rounded-2xl border border-ink-900/10">
+    <ul className="flex flex-col divide-y divide-mist-200 card">
       {settings.map((s) => (
         <NetworkRow key={`${s.asset}-${s.network}`} setting={s} />
       ))}

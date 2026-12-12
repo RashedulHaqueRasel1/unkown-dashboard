@@ -91,9 +91,10 @@ describe("universalApi: request", () => {
       method: "POST",
       data: { reason: "Stock is back." },
       stepUpToken: "stp_1",
+      walletToken: "wlt_1",
       actAsCompany: "co_1",
     });
-    expect(sent().headers).toMatchObject({ "Step-Up-Token": "stp_1", "Act-As-Company": "co_1" });
+    expect(sent().headers).toMatchObject({ "Step-Up-Token": "stp_1", "Wallet-Token": "wlt_1", "Act-As-Company": "co_1" });
   });
 
   it("sends the acting-as company on /company/* calls only, unless one is given", async () => {
@@ -286,13 +287,13 @@ describe("universalApi: failure", () => {
     await expect(universalApi({ endpoint: "/x", timeoutMs: 5 })).resolves.toMatchObject({ ok: false, status: 0, error: { code: "timeout" } });
   });
 
-  it("waits 30 seconds for a read and 10 for a write, unless told otherwise", async () => {
+  it("waits 30 seconds for a read or a write, unless told otherwise", async () => {
     const timeout = jest.spyOn(AbortSignal, "timeout");
     fetchMock.mockImplementation(async () => json({}));
     await universalApi({ endpoint: "/x" });
     await universalApi({ endpoint: "/x", method: "POST", data: {} });
     await universalApi({ endpoint: "/x", timeoutMs: 2_000 });
-    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([30_000, 10_000, 2_000]);
+    expect(timeout.mock.calls.map(([ms]) => ms)).toEqual([30_000, 30_000, 2_000]);
     timeout.mockRestore();
   });
 });

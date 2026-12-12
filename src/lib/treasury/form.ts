@@ -1,7 +1,9 @@
 import { isCalendarDate } from "@/lib/api/decode";
 import { ASSETS, NETWORKS } from "@/lib/money/labels";
 import { parseDollarsToCents } from "@/lib/utils/format";
+import { zoneDay } from "@/lib/utils/time";
 import type { CompanyReceived, CompanySent, ReserveMove, ReserveMoveKind } from "@/types/treasury";
+import { isTxHashOn } from "@/lib/wallet/form";
 
 /**
  * The forms an admin fills to record money moving (flow F19). Every one
@@ -18,14 +20,23 @@ const amountError = (text: string) => {
 const longError = (text: string, max: number, what: string) => (text.trim().length > max ? `Keep ${what} under ${max} characters.` : null);
 /** A calendar day as midnight UTC: amounts are recorded by day. */
 const dayIso = (date: string) => `${date}T00:00:00Z`;
-const today = (now: number) => new Date(now).toISOString().slice(0, 10);
+const today = zoneDay;
 
 /** A117 to A119. */
-export type ReserveInput = { amount: string; reference: string; reason: string; to: "reserve_fund" | "outside" };
-export const emptyReserve = (): ReserveInput => ({ amount: "", reference: "", reason: "", to: "reserve_fund" });
+export type ReserveInput = { amount: string; reference: string; reason: string; to: "reserve_fund" | "outside"; network: "TRC20" | "BEP20"; txHash: string };
+export const emptyReserve = (): ReserveInput => ({ amount: "", reference: "", reason: "", to: "reserve_fund", network: "TRC20", txHash: "" });
 
-export function reserveErrors(input: ReserveInput): Record<string, string> {
+/**
+ * With crypto on, adding to the reserve takes the TXID of USDT sent to one
+ * of our wallets: the API checks it on the chain and reads the amount there.
+ */
+export function reserveErrors(input: ReserveInput, byTx = false): Record<string, string> {
   const errors: Record<string, string> = {};
+  if (byTx) {
+    if (input.network !== "TRC20" && input.network !== "BEP20") errors.network = "Choose TRON or BEP-20.";
+    else if (!isTxHashOn(input.network, input.txHash)) errors.txHash = input.network === "BEP20" ? "Paste the BEP-20 transaction ID: 0x and 64 letters and numbers." : "Paste the TRON transaction ID: 64 letters and numbers.";
+    return errors;
+  }
   const amount = amountError(input.amount);
   if (amount) errors.amount = amount;
   if (!input.reference.trim()) errors.reference = "Write where the money came from or went, like a transfer reference.";
@@ -34,12 +45,15 @@ export function reserveErrors(input: ReserveInput): Record<string, string> {
   return errors;
 }
 
-export const toReserveMove = (kind: ReserveMoveKind, input: ReserveInput): ReserveMove => ({
-  amountCents: parseDollarsToCents(input.amount) ?? 0,
-  reference: input.reference.trim(),
-  reason: input.reason.trim(),
-  ...(kind === "revenue_transfer" ? { to: input.to } : {}),
-});
+export const toReserveMove = (kind: ReserveMoveKind, input: ReserveInput, byTx = false): ReserveMove =>
+  byTx && kind === "top_up"
+    ? { network: input.network, txHash: input.txHash.trim(), reason: input.reason.trim() }
+    : {
+        amountCents: parseDollarsToCents(input.amount) ?? 0,
+        reference: input.reference.trim(),
+        reason: input.reason.trim(),
+        ...(kind === "revenue_transfer" ? { to: input.to } : {}),
+      };
 
 /** A121. */
 export type SentInput = { productId: string; amount: string; asset: string; network: string; address: string; txHash: string; sentOn: string; reason: string };

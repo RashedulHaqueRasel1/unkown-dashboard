@@ -1,4 +1,4 @@
-import { isAdminOnlyPath, isCompanyOnlyPath, isNavActive, navFor, roleLabel, titleFor } from "@/lib/navigation/console";
+import { consoleCaption, isAdminOnlyPath, isCompanyOnlyPath, isNavActive, navFor, roleLabel, titleFor } from "@/lib/navigation/console";
 import { makeAdmin, makeCompanyUser } from "@/test/factories";
 
 const labels = (groups: ReturnType<typeof navFor>) => groups.flatMap((g) => g.items.map((i) => i.label));
@@ -100,5 +100,14 @@ describe("isCompanyOnlyPath", () => {
     for (const path of ["/", "/products", "/products/prd_1", "/sales-data", "/companies", "/audit-log", "/login", "/team-x"]) {
       expect(isCompanyOnlyPath(path)).toBe(false);
     }
+  });
+});
+
+describe("consoleCaption", () => {
+  it("names the console, the company, or the company an admin acts as", () => {
+    expect(consoleCaption(makeAdmin())).toBe("Admin console");
+    expect(consoleCaption(makeAdmin(), { id: "co_1", name: "Dhaka Tea Co" })).toBe("Dhaka Tea Co");
+    expect(consoleCaption(makeCompanyUser())).toBe("Dhaka Tea Co");
+    expect(consoleCaption(makeCompanyUser({ company: null }))).toBe("Company portal");
   });
 });

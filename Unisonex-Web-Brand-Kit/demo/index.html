@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unisonex | Brand kit demo</title>
+<link rel="icon" href="../favicon/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&family=Caveat:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/unisonex-brand.css">
+<style>
+  body { margin: 0; }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 18px; flex-wrap: wrap; }
+  .nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; font-weight: 500; flex-wrap: wrap; }
+  .nav ul a { color: var(--ux-navy); text-decoration: none; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+  .hero-art { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; max-width: 320px; justify-self: end; width: 100%; }
+  .hero-art span { aspect-ratio: 1; border-radius: 18%; background: var(--ux-white); }
+  .hero-art .e { background: transparent; }
+  .hero-art .g { background: var(--ux-green); transform: translateY(-30%); }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .step { font-family: var(--ux-font-heading); font-weight: 800; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--ux-navy); color: #fff; margin-bottom: 16px; }
+  .step.g { background: var(--ux-green-700); }
+  .foot { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; }
+  @media (max-width: 760px) { .hero, .grid3 { grid-template-columns: 1fr; } .hero-art { justify-self: start; max-width: 200px; } }
+</style>
+</head>
+<body>
+
+<header class="ux-container nav">
+  <a href="#" aria-label="Unisonex home"><img src="../logos/logo-horizontal.svg" alt="Unisonex" class="ux-logo" width="155" height="40"></a>
+  <nav aria-label="Main"><ul><li><a href="#">For investors</a></li><li><a href="#">Raise funds</a></li><li><a href="#">How it works</a></li><li><a href="#">About</a></li></ul></nav>
+  <a class="ux-btn ux-btn--primary" href="#">Get started</a>
+</header>
+
+<section class="ux-section ux-section--navy">
+  <div class="ux-container hero">
+    <div>
+      <p class="ux-badge" style="color: var(--ux-slate-300)">Investment &amp; growth partnership platform</p>
+      <h1>Build Future Together</h1>
+      <p class="ux-muted" style="font-size: var(--ux-text-xl); max-width: 34ch">Unisonex connects investors with growing companies, and keeps them working together as partners.</p>
+      <div class="row">
+        <a class="ux-btn ux-btn--accent" href="#">Start investing</a>
+        <a class="ux-btn ux-btn--outline" href="#">Raise funds</a>
+      </div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <span></span><span class="e"></span><span class="g"></span>
+      <span></span><span class="e"></span><span></span>
+      <span></span><span></span><span></span>
+    </div>
+  </div>
+</section>
+
+<section class="ux-section ux-section--cream">
+  <div class="ux-container">
+    <p class="ux-hand">How it works</p>
+    <h2>Three simple steps</h2>
+    <div class="grid3" style="margin-top: 32px">
+      <div class="ux-card"><div class="step">1</div><h4>Companies apply</h4><p class="ux-muted">Growing companies share their plans to raise funds.</p></div>
+      <div class="ux-card"><div class="step">2</div><h4>Investors review</h4><p class="ux-muted">Investors study each opportunity and decide where to invest.</p></div>
+      <div class="ux-card"><div class="step g">3</div><h4>Grow together</h4><p class="ux-muted">Investors stay on as partners in the company's journey.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="ux-section ux-section--mint">
+  <div class="ux-container" style="max-width: 640px">
+    <h3>Stay in the loop</h3>
+    <form onsubmit="event.preventDefault()" style="display: flex; gap: 12px; flex-wrap: wrap">
+      <label for="email" style="position: absolute; left: -9999px">Email address</label>
+      <input id="email" class="ux-input" type="email" placeholder="you@example.com" style="flex: 1 1 240px">
+      <button class="ux-btn ux-btn--primary" type="submit">Subscribe</button>
+    </form>
+  </div>
+</section>
+
+<footer class="ux-section ux-section--navy" style="padding-block: 48px">
+  <div class="ux-container foot">
+    <img src="../logos/logo-horizontal-tagline-white.svg" alt="Unisonex, Build Future Together" style="height: 52px; width: auto">
+    <p class="ux-risk" style="color: var(--ux-slate-300); max-width: 520px; margin: 0">Investing involves risk, including loss of capital. Invest only what you can keep invested for the long term.</p>
+  </div>
+</footer>
+
+</body>
+</html>

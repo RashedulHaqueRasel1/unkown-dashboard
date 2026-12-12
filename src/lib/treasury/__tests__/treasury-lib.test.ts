@@ -53,10 +53,18 @@ describe("reserve form", () => {
   });
 
   it("sends `to` only when moving revenue", () => {
-    const input = { amount: "$50,000", reference: " Owner ", reason: " Top up. ", to: "outside" as const };
+    const input = { amount: "$50,000", reference: " Owner ", reason: " Top up. ", to: "outside" as const, network: "TRC20" as const, txHash: " " + "a".repeat(64) };
     expect(toReserveMove("top_up", input)).toEqual({ amountCents: 5000000, reference: "Owner", reason: "Top up." });
     expect(toReserveMove("revenue_transfer", input)).toEqual({ amountCents: 5000000, reference: "Owner", reason: "Top up.", to: "outside" });
-    expect(toReserveMove("withdraw", { ...input, amount: "x" }).amountCents).toBe(0);
+    expect(toReserveMove("withdraw", { ...input, amount: "x" })).toMatchObject({ amountCents: 0 });
+    expect(toReserveMove("top_up", input, true)).toEqual({ network: "TRC20", txHash: "a".repeat(64), reason: "Top up." });
+    expect(toReserveMove("withdraw", input, true)).toMatchObject({ amountCents: 5000000 });
+  });
+
+  it("asks for a TXID, not an amount, when the reserve is added by transaction", () => {
+    expect(reserveErrors({ ...emptyReserve(), txHash: "a".repeat(64) }, true)).toEqual({});
+    expect(reserveErrors(emptyReserve(), true)).toEqual({ txHash: expect.stringMatching(/TRON/) });
+    expect(reserveErrors({ ...emptyReserve(), network: "ERC20" as never }, true)).toEqual({ network: expect.any(String) });
   });
 });
 

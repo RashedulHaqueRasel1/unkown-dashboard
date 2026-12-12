@@ -1,4 +1,4 @@
-import { array, boolean, integer, isoDateTime, nullable, object, oneOf, string, type Decoder } from "@/lib/api/decode";
+import { array, boolean, integer, isoDateTime, nullable, object, oneOf, string, withDefault, type Decoder } from "@/lib/api/decode";
 import { actor } from "@/lib/api/schemas/audit";
 import type { Page } from "@/types/shared";
 import type {
@@ -7,8 +7,10 @@ import type {
   CompanyAdmin,
   CompanyCreated,
   CompanyProfile,
+  CompanyTrust,
   StoredFile,
   TeamMember,
+  TrustCheck,
 } from "@/types/companies";
 
 /** Decoders for docs/admin/backend-docs/02-companies.md. */
@@ -19,8 +21,14 @@ export function page<T>(item: Decoder<T>): Decoder<Page<T>> {
   return (input, path) => {
     const result = decode(input, path);
     if (!result.ok) return result;
-    const total = (input as { total?: unknown }).total;
-    return { ok: true, value: { ...result.value, total: typeof total === "number" && Number.isSafeInteger(total) ? total : null } };
+    const { total, prevCursor, offset } = input as { total?: unknown; prevCursor?: unknown; offset?: unknown };
+    const value: Page<T> = { ...result.value, total: typeof total === "number" && Number.isSafeInteger(total) ? total : null };
+    // Lists that page by position also say where this page starts and how to go back.
+    if (prevCursor !== undefined || offset !== undefined) {
+      value.prevCursor = typeof prevCursor === "string" && prevCursor ? prevCursor : null;
+      value.offset = typeof offset === "number" && Number.isSafeInteger(offset) && offset >= 0 ? offset : null;
+    }
+    return { ok: true, value };
   };
 }
 
@@ -63,6 +71,52 @@ export const applicationDetail: Decoder<ApplicationDetail> = object({
   ),
 });
 
+const SOCIAL_NETWORKS = ["linkedin", "facebook", "instagram", "youtube", "x"] as const;
+const TRUST_CHECK_IDS = ["registration", "tax", "address", "owner_identity", "bank_account", "financials", "site_visit"] as const;
+
+/** Social links: only the known networks, each a string; anything else is dropped. */
+const socialLinks: Decoder<CompanyTrust["socialLinks"]> = (input) => {
+  const value: CompanyTrust["socialLinks"] = {};
+  if (input && typeof input === "object" && !Array.isArray(input)) {
+    for (const key of SOCIAL_NETWORKS) {
+      const url = (input as Record<string, unknown>)[key];
+      if (typeof url === "string" && url) value[key] = url;
+    }
+  }
+  return { ok: true, value };
+};
+
+/** A check id the console doesn't know yet is dropped, so the screen still loads. */
+const trustChecks: Decoder<TrustCheck[]> = (input) => ({
+  ok: true,
+  value: Array.isArray(input) ? input.filter((c): c is TrustCheck => (TRUST_CHECK_IDS as readonly unknown[]).includes(c)) : [],
+});
+
+/**
+ * The trust profile (migration 0014). Every field has a default, so an API
+ * that doesn't send them yet still loads the screen.
+ */
+const trustShape = {
+  legalName: withDefault(nullable(string), null),
+  tagline: withDefault(nullable(string), null),
+  legalStructure: withDefault(nullable(oneOf(["private_limited", "public_limited", "partnership", "sole_proprietorship", "llp", "other"] as const, "other")), null),
+  tradeLicenseNumber: withDefault(nullable(string), null),
+  taxId: withDefault(nullable(string), null),
+  address: withDefault(
+    object({ line: nullable(string), city: nullable(string), postalCode: nullable(string), country: nullable(string) }),
+    { line: null, city: null, postalCode: null, country: null },
+  ),
+  contactEmail: withDefault(nullable(string), null),
+  contactPhone: withDefault(nullable(string), null),
+  socialLinks,
+  leaders: withDefault(array(object({ name: string, role: string, linkedinUrl: nullable(string) })), []),
+  certifications: withDefault(array(string), []),
+  annualRevenueCents: withDefault(nullable(integer), null),
+  auditor: withDefault(nullable(string), null),
+  bankName: withDefault(nullable(string), null),
+  trustChecks,
+};
+
 const profileShape = {
   id: string,
   slug: string,
@@ -80,6 +134,7 @@ const profileShape = {
   documents: array(object({ fileId: string, title: string })),
   registrationNumber: nullable(string),
   website: nullable(string),
+  ...trustShape,
   productCount: integer,
   raisedCents: integer,
   createdAt: isoDateTime,

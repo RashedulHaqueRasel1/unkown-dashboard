@@ -19,7 +19,7 @@ export type SalesRow = {
   /** May be negative. */
   profitCents: number;
   stockInMarket: number | null;
-  enteredBy: Actor;
+  enteredBy: Actor | null;
   enteredAt: string;
   /** Flagged rows show to investors, but payouts wait until an admin releases them (A54). */
   flag: { code: SalesFlagCode; message: string } | null;

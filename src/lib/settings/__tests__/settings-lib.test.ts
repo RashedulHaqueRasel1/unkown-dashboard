@@ -22,9 +22,9 @@ describe("fees", () => {
     expect(formatPercent(2.5)).toBe("2.5%");
   });
 
-  it("starts now, or at 00:00 UTC on a later day", () => {
+  it("starts now, or at 00:00 Bangladesh time on a later day", () => {
     expect(startsAt({ starts: "now", startDate: "" }, NOW)).toBe("2026-12-03T10:00:00.000Z");
-    expect(startsAt({ starts: "later", startDate: "2027-01-01" }, NOW)).toBe("2027-01-01T00:00:00Z");
+    expect(startsAt({ starts: "later", startDate: "2027-01-01" }, NOW)).toBe("2026-12-31T18:00:00.000Z");
   });
 
   it("checks the rates and the day", () => {
@@ -41,7 +41,7 @@ describe("fees", () => {
     expect(toFeeChange({ ...feeInput(current, NOW), transactionFeePercent: "3%", reason: " New pricing. " }, NOW)).toEqual({
       transactionFeePercent: 3,
       withdrawalFeePercent: 2.5,
-      effectiveFrom: "2026-12-04T00:00:00Z",
+      effectiveFrom: "2026-12-03T18:00:00.000Z",
       reason: "New pricing.",
     });
     expect(toFeeChange({ ...feeInput(current, NOW), transactionFeePercent: "x" }, NOW).transactionFeePercent).toBe(0);
@@ -52,7 +52,7 @@ describe("rules", () => {
   const rules = makeRules();
 
   it("fills the form, money in dollars", () => {
-    expect(ruleInput(rules)).toEqual({ cancelWindowMinutes: "15", addressCoolingOffHours: "24", dataLateAfterMinutes: "60", unusualValueFactor: "3", companyPaymentDueDays: "7", reserveAlertBelowCents: "10,000.00", reason: "" });
+    expect(ruleInput(rules)).toEqual({ cancelWindowMinutes: "15", addressCoolingOffHours: "24", newAddressEveryHours: "4", dataLateAfterMinutes: "60", unusualValueFactor: "3", companyPaymentDueDays: "7", reserveAlertBelowCents: "10,000.00", reason: "" });
   });
 
   it("writes each rule with its unit", () => {
@@ -79,8 +79,8 @@ describe("rules", () => {
     expect(toRules({ reason: "" } as never).cancelWindowMinutes).toBe(0);
     expect(ruleChanges(input, rules)).toEqual([
       { key: "cancelWindowMinutes", label: RULES[0].label, before: "15 minutes", after: "30 minutes" },
-      { key: "unusualValueFactor", label: RULES[3].label, before: "3 times", after: "2.5 times" },
-      { key: "reserveAlertBelowCents", label: RULES[5].label, before: "$10,000.00", after: "$20,000.00" },
+      { key: "unusualValueFactor", label: RULES[4].label, before: "3 times", after: "2.5 times" },
+      { key: "reserveAlertBelowCents", label: RULES[6].label, before: "$10,000.00", after: "$20,000.00" },
     ]);
     expect(ruleChanges({ ...input, cancelWindowMinutes: "x" }, rules).map((c) => c.key)).not.toContain("cancelWindowMinutes");
   });

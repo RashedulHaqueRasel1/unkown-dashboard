@@ -37,7 +37,7 @@ export function QuestionList({
 
   if (questions.length === 0) {
     return (
-      <div className="rounded-2xl border border-ink-900/10">
+      <div className="card">
         <EmptyState icon="quote" title="No questions">
           {emptyText}
         </EmptyState>
@@ -48,7 +48,7 @@ export function QuestionList({
   return (
     <div className="flex flex-col gap-4">
       {a.notice && <Notice tone="success">{a.notice}</Notice>}
-      <ul className="divide-y divide-ink-900/10 border-y border-ink-900/10">
+      <ul className="divide-y divide-mist-200 border-y border-mist-200">
         {questions.map((q) => {
           const late = isLateQuestion(q, now);
           return (
@@ -68,7 +68,7 @@ export function QuestionList({
                 </p>
                 <p className="mt-1 whitespace-pre-line font-medium text-ink-900">{q.body}</p>
                 {q.answer && (
-                  <div className="mt-3 border-l-2 border-pine-700/30 pl-3">
+                  <div className="mt-3 border-l-2 border-navy-700/30 pl-3">
                     <p className="text-ink-500">
                       {q.answer.by ? `${q.answer.by.name}${q.answer.by.onBehalfOf ? ` for ${q.answer.by.onBehalfOf.name}` : ""} · ` : ""}
                       <LocalTime iso={q.answer.answeredAt} />
@@ -117,7 +117,7 @@ export function QuestionList({
           </>
         }
       >
-        {a.question && <p className="rounded-xl border border-ink-900/10 bg-sand-50 px-4 py-3 text-sm whitespace-pre-line">“{a.question.body}”</p>}
+        {a.question && <p className="rounded-xl border border-mist-200 bg-mist-50 px-4 py-3 text-sm whitespace-pre-line">“{a.question.body}”</p>}
         <p className="text-sm">{a.editing ? "Investors see the new answer marked “Edited”." : "It's published at once, and the investor who asked is told."}</p>
         <Field id="answer-body" label="Answer" hint={charactersLeft(form.values.body, ANSWER_BODY.max) ?? "Plain text. Line breaks are kept."} error={form.fieldErrors.body}>
           <TextArea id="answer-body" rows={6} value={form.values.body} onChange={(e) => form.setValue("body", e.target.value)} {...errorProps("answer-body", form.fieldErrors.body)} />

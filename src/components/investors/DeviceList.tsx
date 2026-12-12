@@ -31,7 +31,7 @@ export function DeviceList({
         {d.done && <Notice tone="success">{d.done}</Notice>}
         {d.error && <FormError>{d.error}</FormError>}
         {devices.length ? (
-          <ul className="mt-2 divide-y divide-ink-900/10">
+          <ul className="mt-2 divide-y divide-mist-200">
             {devices.map((device) => (
               <li key={device.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span className="flex flex-col">
@@ -65,7 +65,7 @@ export function DeviceList({
       {sessions && sessions.length > 0 && (
         <Panel title="Admins acting as them now">
           {s.error && <FormError>{s.error}</FormError>}
-          <ul className="mt-2 divide-y divide-ink-900/10">
+          <ul className="mt-2 divide-y divide-mist-200">
             {sessions.map((session) => (
               <li key={session.sessionId} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <span className="text-sm text-ink-700">

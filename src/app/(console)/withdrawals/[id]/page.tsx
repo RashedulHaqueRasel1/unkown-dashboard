@@ -5,6 +5,7 @@ import { WithdrawalDecision } from "@/components/money/WithdrawalDecision";
 import { ConsolePage } from "@/components/shell/ConsoleShell";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { SignedIn } from "@/components/shell/SignedIn";
+import { DetailSkeleton } from "@/components/shell/Skeletons";
 import { ErrorState, Facts, LocalTime, Panel, StatusBadge } from "@/components/ui";
 import { getWithdrawal, getWithdrawals } from "@/lib/api/money-data";
 import { nextInQueue } from "@/lib/investors/form";
@@ -23,7 +24,7 @@ export const metadata: Metadata = { title: "Withdrawal" };
  * next waiting one opens.
  */
 export default function WithdrawalPage({ params }: PageProps<"/withdrawals/[id]">) {
-  return <SignedIn area="admin" permission="withdrawal.approve">{() => <Review params={params} />}</SignedIn>;
+  return <SignedIn fallback={<DetailSkeleton tiles={false} />} area="admin" permission="withdrawal.approve">{() => <Review params={params} />}</SignedIn>;
 }
 
 /** A fee as taken off: "−$1.00", or "$0.00" when there's none. */
@@ -64,7 +65,7 @@ async function Review({ params }: { params: PageProps<"/withdrawals/[id]">["para
               <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
             )}
             <span className="tabular">{w.reference}</span>
-            <Link href={`/investors/${encodeURIComponent(w.investor.id)}?tab=wallet`} className="underline underline-offset-4 hover:text-ink-900">
+            <Link href={`/investors/${encodeURIComponent(w.investor.id)}/wallet`} className="underline underline-offset-4 hover:text-ink-900">
               Open their investor page
             </Link>
             {next && (

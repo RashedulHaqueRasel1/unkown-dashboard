@@ -17,6 +17,7 @@ export function accountLabel(account: string): string {
   const [kind, id] = account.split(":");
   if (kind === "product_pool" && id) return `Product pool (${id})`;
   if (kind === "company" && id) return `Company (${id})`;
+  if (kind === "round" && id) return `Funding round (${id})`;
   return humanize(account);
 }
 
@@ -46,6 +47,12 @@ export const LEDGER_TYPES = [
   "revenue_transfer",
   "company_sent",
   "company_received",
+  "round_release",
+  "round_repayment",
+  "round_return",
+  "round_loss",
+  "round_shortfall",
+  "round_debt_repaid",
   "reversal",
 ] as const;
 
@@ -63,6 +70,12 @@ const TYPES: Record<string, string> = {
   reserve_withdrawal: "Taken out of reserve",
   company_sent: "Sent to company",
   company_received: "Received from company",
+  round_release: "Round money sent to company",
+  round_repayment: "Round paid back by company",
+  round_return: "Round payout, return",
+  round_loss: "Round payout, loss to company",
+  round_shortfall: "Reserve covered a round",
+  round_debt_repaid: "Round debt paid back to reserve",
 };
 
 export const ledgerType = (type: string) => TYPES[type] ?? humanize(type);

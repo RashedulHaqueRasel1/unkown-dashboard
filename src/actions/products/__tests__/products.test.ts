@@ -39,7 +39,7 @@ describe("product actions", () => {
 
     apiMock.succeedsWith(makeProduct());
     await saveProduct("prd_1", input, { live: true, companyId: "co_1" });
-    expect(Object.keys(apiMock.lastCall().data as object).sort()).toEqual(["description", "documents", "imageFileId", "metrics", "risks"]);
+    expect(Object.keys(apiMock.lastCall().data as object).sort()).toEqual(["description", "documents", "imageFileIds", "metrics", "risks"]);
     expect(apiMock.lastCall()).toMatchObject({ actAsCompany: "co_1" });
   });
 

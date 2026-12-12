@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import type { ToastMessage } from "@/types/shared";
 
 /**
  * State for the design-system pieces in src/components/ui and for small
@@ -40,6 +41,36 @@ export function useHydrated() {
     () => true,
     () => false,
   );
+}
+
+/** How long a toast stays: an error longer, so there is time to read why. */
+export const TOAST_MS = { success: 5_000, error: 9_000 } as const;
+
+/** One message in the corner (components/ui/Toast) that hides itself. */
+export function useToast() {
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), TOAST_MS[toast.tone]);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  return {
+    toast,
+    show: useCallback((tone: ToastMessage["tone"], text: string) => setToast({ tone, text, id: Date.now() }), []),
+    dismiss: useCallback(() => setToast(null), []),
+  };
+}
+
+/**
+ * Brings the first field with an error into view and puts the cursor in it,
+ * once the errors have rendered. Returns whether there was one.
+ */
+export function focusFirstInvalid(root: ParentNode = document) {
+  const el = root.querySelector<HTMLElement>('[aria-invalid="true"]');
+  if (!el) return false;
+  el.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  el.focus({ preventScroll: true });
+  return true;
 }
 
 /** Asks the server for the screen again, without a full page reload. */

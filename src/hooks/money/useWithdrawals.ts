@@ -8,7 +8,7 @@ import { useIdempotencyKey } from "@/hooks/shared/useIdempotencyKey";
 import { useServerAction } from "@/hooks/shared/useServerAction";
 import { useStepUpForm } from "@/hooks/shared/useStepUpForm";
 import { invalid } from "@/lib/api/errors";
-import { BATCH_MAX, amountTypedError, batchSummary } from "@/lib/money/form";
+import { BATCH_MAX, amountTypedError, approvedMessage, batchSummary } from "@/lib/money/form";
 import { formatCents } from "@/lib/utils/format";
 import type { BatchResult, WithdrawalAdmin } from "@/types/money";
 import type { ActionResult } from "@/types/shared";
@@ -51,7 +51,7 @@ export function useWithdrawalDecision(id: string, { amountCents, nextHref }: { a
       onSuccess: useCallback(
         (w: WithdrawalAdmin) => {
           renewApprove();
-          done(`Approved. ${formatCents(w.quote.receiveCents)} is on its way to the investor.`);
+          done(approvedMessage(w.quote.receiveCents, w.send));
         },
         [renewApprove, done],
       ),
